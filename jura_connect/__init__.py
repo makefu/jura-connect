@@ -119,6 +119,8 @@ from .progress import (
 from .credentials import CredentialStore, MachineCredentials
 from .crypto import decode, encode
 from .discovery import Machine, discover, probe, scan_tcp, tcp_probe
+from .settings import SettingRejectedError, SettingUncertainError
+from .timers import UnsupportedProfileError
 
 __all__ = [
     "ACCEPT_COMMANDS",
@@ -181,8 +183,11 @@ __all__ = [
     "ProgressType",
     "SettingDef",
     "SettingItem",
+    "SettingRejectedError",
+    "SettingUncertainError",
     "SettingValue",
     "StateDef",
+    "UnsupportedProfileError",
     "__version__",
     "available_processes",
     "decode",

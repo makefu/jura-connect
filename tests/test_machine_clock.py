@@ -4,7 +4,13 @@ from datetime import date, datetime, time, timezone
 
 import pytest
 
-from jura_connect import JuraClient, load_profile, run_named
+from jura_connect import (
+    JuraClient,
+    SettingRejectedError,
+    SettingUncertainError,
+    load_profile,
+    run_named,
+)
 from jura_connect.clock import TIMER_ADDRESSES, parse_clock, parse_date, parse_timer
 from jura_connect.commands import DestructiveCommandError
 
@@ -130,20 +136,21 @@ def test_timer_values_are_typed_and_strict():
 
 
 @pytest.mark.parametrize(
-    "fault,kwargs",
+    "fault,kwargs,expected",
     [
-        ("lock", {"keypad_lock_reply": "@an:error"}),
-        ("write", {"setting_write_reply": "@tm:00"}),
-        ("unlock", {"keypad_unlock_reply": "@an:error"}),
+        ("lock", {"keypad_lock_reply": "@an:error"}, SettingRejectedError),
+        ("write", {"setting_write_reply": "@tm:00"}, SettingRejectedError),
+        ("echo", {"setting_write_reply": "@tm:99"}, SettingUncertainError),
+        ("unlock", {"keypad_unlock_reply": "@an:error"}, SettingUncertainError),
     ],
 )
 def test_failed_transactions_do_not_retry_and_attempt_unlock(
-    sim_factory, fault, kwargs
+    sim_factory, fault, kwargs, expected
 ):
     sim = sim_factory(allow_setting_writes=True, require_user_accept=False, **kwargs)
     client = paired(sim)
     try:
-        with pytest.raises(ValueError):
+        with pytest.raises(expected):
             client.set_clock(time(7, 20))
         cmds = [
             c.decode().strip()

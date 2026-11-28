@@ -4,7 +4,13 @@ from datetime import datetime, time, timezone
 
 import pytest
 
-from jura_connect import JuraClient, load_profile, run_named
+from jura_connect import (
+    JuraClient,
+    SettingRejectedError,
+    SettingUncertainError,
+    load_profile,
+    run_named,
+)
 from jura_connect.commands import DestructiveCommandError
 from jura_connect.timers import TIMER_SLOTS, TimerSlot
 
@@ -85,20 +91,21 @@ def test_unsupported_profile_before_io():
 
 
 @pytest.mark.parametrize(
-    "fault,kwargs",
+    "fault,kwargs,expected",
     [
-        ("lock", {"keypad_lock_reply": "@an:error"}),
-        ("write", {"setting_write_reply": "@tm:00"}),
-        ("unlock", {"keypad_unlock_reply": "@an:error"}),
-        ("collateral", {"setting_collateral": {"15": "2407328000"}}),
+        ("lock", {"keypad_lock_reply": "@an:error"}, SettingRejectedError),
+        ("write", {"setting_write_reply": "@tm:00"}, SettingRejectedError),
+        ("echo", {"setting_write_reply": "@tm:99"}, SettingUncertainError),
+        ("unlock", {"keypad_unlock_reply": "@an:error"}, SettingUncertainError),
+        ("collateral", {"setting_collateral": {"15": "2407328000"}}, ValueError),
     ],
 )
-def test_failure_never_retries_a_write(sim_factory, fault, kwargs):
+def test_failure_never_retries_a_write(sim_factory, fault, kwargs, expected):
     sim = sim_factory(allow_setting_writes=True, require_user_accept=False, **kwargs)
     sim.config.settings.update(RAW)
     client = paired(sim)
     try:
-        with pytest.raises(ValueError) as exc:
+        with pytest.raises(expected) as exc:
             client.set_weekday_timer("monday", time(7, 20))
         if fault == "collateral":
             assert "block differs" in str(exc.value) and "tuesday (15)" in str(

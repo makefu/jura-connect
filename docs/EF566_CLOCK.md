@@ -52,8 +52,11 @@ The callback should be quick and must not start another machine operation.
 
 `SUPPORTED_CLOCK_PROFILES` shares the timer profile allowlist. Only EF566 is
 verified; variants such as EF566V2 are rejected pending hardware evidence.
-`SettingRejectedError` means an explicit lock/write rejection;
+`SettingRejectedError` means an explicit lock/write rejection — `@an:error` or the
+canonical `@tm:00` rejection token for a non-`00` argument;
 `SettingUncertainError` means an unexpected acknowledgement or failed release.
+All three error types (`SettingRejectedError`, `SettingUncertainError`,
+`UnsupportedProfileError`) are exported from `jura_connect`.
 Transport timeouts remain `TimeoutError`. A failed guard or primary operation
 retains its original exception when releasing the keypad also fails; that
 secondary failure is attached with `Exception.add_note()`. Named-command runners

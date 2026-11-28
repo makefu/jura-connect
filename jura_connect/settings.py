@@ -61,6 +61,16 @@ def locked_setting_write(
         if reply.lower() == "@an:error":
             state = "Machine explicitly rejected the setting write"
             raise SettingRejectedError("Machine rejected the setting write: @an:error")
+        if (
+            reply.lower().startswith("@tm:")
+            and reply[4:].split(",", 1)[0].strip().upper() == "00"
+            and body.split(",", 1)[0] != "00"
+        ):
+            # Canonical dongle rejection token for a non-00 argument
+            # (same semantics as JuraClient.write_setting); the machine
+            # refused, so this is not an uncertain state.
+            state = "Machine explicitly rejected the setting write"
+            raise SettingRejectedError("Machine rejected the setting write: @tm:00")
         if reply.lower() != f"@tm:{body.split(',', 1)[0].lower()}":
             raise SettingUncertainError(
                 f"Machine did not acknowledge the setting write: {reply!r}; read back before retrying"

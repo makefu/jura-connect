@@ -30,9 +30,13 @@ ALL_DAYS_SLOT = "1B"
 TIMER_SLOTS = (*WEEKDAY_SLOTS.values(), ALL_DAYS_SLOT)
 
 
+class UnsupportedProfileError(ValueError):
+    """The machine profile has no hardware evidence for these slots."""
+
+
 def require_supported(client: JuraClient) -> None:
     if client.profile is None or client.profile.code not in SUPPORTED_TIMER_PROFILES:
-        raise ValueError("Clock and weekday timers are only verified for EF566")
+        raise UnsupportedProfileError("Clock and weekday timers are only verified for EF566")
 
 
 def timer_minute(value: time) -> time:
