@@ -211,3 +211,34 @@ def test_list_settings_without_profile_raises(sim) -> None:
             c.list_settings()
     finally:
         c.close()
+
+
+# --------------------------------------------------------------------- #
+# Unlock failure reporting (lossless primary error)
+# --------------------------------------------------------------------- #
+
+
+def test_write_setting_attaches_unlock_failure_to_rejection(sim_factory) -> None:
+    """A dongle rejection must not hide a failed keypad release."""
+    sim = sim_factory(
+        setting_write_reply="@tm:00", keypad_unlock_reply="@an:error"
+    )
+    c = _paired(sim, with_profile=True)
+    try:
+        with pytest.raises(ValueError, match="dongle replied") as exc:
+            c.write_setting("02", "0D", timeout=0.5)
+        notes = getattr(exc.value, "__notes__", [])
+        assert any("keypad unlock also failed" in note for note in notes)
+    finally:
+        c.close()
+
+
+def test_write_setting_success_ignores_unlock_failure(sim_factory) -> None:
+    """A lost release ACK on an applied write must not raise (EF1091 parity)."""
+    sim = sim_factory(keypad_unlock_reply="@an:error")
+    c = _paired(sim, with_profile=True)
+    try:
+        reply = c.write_setting("02", "0D", timeout=0.5)
+        assert reply.lower().startswith("@tm:02")
+    finally:
+        c.close()

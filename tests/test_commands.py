@@ -1362,6 +1362,23 @@ def test_setting_write_allowed_with_gate_persists_value(sim) -> None:
     assert "0x14" in str(read_res.value)
 
 
+def test_setting_write_dongle_rejection_raises_command_error(sim_factory) -> None:
+    """The CLI shell contract: client-side ValueError becomes CommandError."""
+    sim = sim_factory(setting_write_reply="@tm:00", require_user_accept=False)
+    c = _paired_with_profile(sim)
+    try:
+        with pytest.raises(CommandError, match="dongle replied"):
+            run_named(
+                c,
+                "setting",
+                ["hardness", "20"],
+                timeout=1.0,
+                allow_destructive=True,
+            )
+    finally:
+        c.close()
+
+
 def test_setting_write_validates_step_slider_range(sim) -> None:
     c = _paired_with_profile(sim)
     try:

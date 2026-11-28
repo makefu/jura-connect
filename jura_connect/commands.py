@@ -1055,7 +1055,10 @@ def _r_setting(_spec, client, args, timeout):
         )
     definition = _resolve_setting(profile, args[0])
     if len(args) == 1:
-        raw = client.read_setting(definition.p_argument, timeout=timeout)
+        try:
+            raw = client.read_setting(definition.p_argument, timeout=timeout)
+        except ValueError as exc:
+            raise CommandError(str(exc)) from exc
         return _format_setting_result(definition, raw)
     # Write path. The destructive gate runs in CommandSpec.run() before
     # we get here, so by this point the user has acknowledged the risk.
@@ -1063,7 +1066,10 @@ def _r_setting(_spec, client, args, timeout):
         value_hex = definition.normalise_value(args[1])
     except ValueError as exc:
         raise CommandError(str(exc)) from exc
-    reply = client.write_setting(definition.p_argument, value_hex, timeout=timeout)
+    try:
+        reply = client.write_setting(definition.p_argument, value_hex, timeout=timeout)
+    except ValueError as exc:
+        raise CommandError(str(exc)) from exc
     if reply.lower().startswith("@an:error"):
         raise CommandError(
             f"setting {definition.name} write was refused by the machine "
@@ -1077,7 +1083,10 @@ def _r_setting(_spec, client, args, timeout):
 
 def _r_settings(_spec, client, _args, timeout):
     _require_profile(client)
-    return client.read_all_settings(timeout=timeout)
+    try:
+        return client.read_all_settings(timeout=timeout)
+    except ValueError as exc:
+        raise CommandError(str(exc)) from exc
 
 
 def _r_limits(_spec, client, args, timeout):

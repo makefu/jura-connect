@@ -888,3 +888,36 @@ def test_timer_cli_accepts_uppercase_off_and_prints_all_days(
     captured = capsys.readouterr()
     assert rc == 0 and "all_days:" in captured.out and "previous_on:" in captured.out
     assert not any(c.startswith(b"@TS:") for c in sim.sent_commands)
+
+
+def test_setting_write_rejection_is_cli_error_without_traceback(
+    sim_factory, tmp_path, capsys
+):
+    """Legacy `setting` write errors render as `error:` / rc 2, not tracebacks."""
+    sim = sim_factory(setting_write_reply="@tm:00", require_user_accept=False)
+    host, port, store_path, auth = _setup_paired_simulator(sim, tmp_path)
+    rc = main(
+        [
+            "--store",
+            str(store_path),
+            "command",
+            "--name",
+            "Sim",
+            "--address",
+            f"{host}:{port}",
+            "--conn-id",
+            "cli-tests",
+            "--auth-hash",
+            auth,
+            "--machine-type",
+            "EF1091",
+            "--allow-destructive-commands",
+            "setting",
+            "hardness",
+            "20",
+        ]
+    )
+    captured = capsys.readouterr()
+    assert rc == 2
+    assert "error:" in captured.err
+    assert "Traceback" not in captured.err

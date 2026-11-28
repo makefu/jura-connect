@@ -1276,31 +1276,38 @@ class JuraClient:
         # Wrap in @TS:01 / @TS:00. The unlock runs in `finally` so a
         # mid-write exception can't leave the keypad locked.
         self.lock_screen()
+        primary: BaseException | None = None
         try:
             reply = self.request(cmd, match=r"^@(tm|an)", timeout=timeout)
+            if reply.lower().startswith("@an:error"):
+                return reply
+            # `@tm:00` from a non-00 write means the dongle rejected the
+            # request (this happens when the cleartext body is missing the
+            # trailing CRLF that protocol.wrap now appends). Surface it as
+            # a hard error so callers don't silently get a stale value.
+            reply_arg = ""
+            if reply.lower().startswith("@tm:"):
+                reply_arg = reply[len("@tm:") :].split(",", 1)[0].strip().upper()
+            if arg != "00" and reply_arg == "00":
+                raise ValueError(
+                    f"setting write for arg={arg}: dongle replied "
+                    f"{reply!r} (rejection — likely missing CRLF in body, "
+                    f"see protocol.wrap)."
+                )
+        except BaseException as exc:
+            primary = exc
+            raise
         finally:
             try:
                 self.unlock_screen()
-            except Exception:  # noqa: BLE001
+            except Exception as unlock_error:  # noqa: BLE001
                 # Best-effort unlock; failure here mustn't mask the
-                # original write error.
-                pass
+                # original write error, but must not vanish either.
+                if primary is not None:
+                    primary.add_note(f"keypad unlock also failed: {unlock_error!r}")
+                else:
+                    log.debug("write_setting: keypad unlock failed: %r", unlock_error)
 
-        if reply.lower().startswith("@an:error"):
-            return reply
-        # `@tm:00` from a non-00 write means the dongle rejected the
-        # request (this happens when the cleartext body is missing the
-        # trailing CRLF that protocol.wrap now appends). Surface it as
-        # a hard error so callers don't silently get a stale value.
-        reply_arg = ""
-        if reply.lower().startswith("@tm:"):
-            reply_arg = reply[len("@tm:") :].split(",", 1)[0].strip().upper()
-        if arg != "00" and reply_arg == "00":
-            raise ValueError(
-                f"setting write for arg={arg}: dongle replied "
-                f"{reply!r} (rejection — likely missing CRLF in body, "
-                f"see protocol.wrap)."
-            )
         if verify:
             try:
                 stored = self.read_setting(arg, timeout=timeout)
