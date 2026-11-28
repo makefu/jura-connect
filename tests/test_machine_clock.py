@@ -115,23 +115,44 @@ def test_other_profiles_never_connect(model):
 
 
 @pytest.mark.parametrize(
-    "raw", ["", "22071400", "22 714", "230714", "221800", "22073C"]
+    "raw,match",
+    [
+        ("", "payload length"),
+        ("22071400", "payload length"),
+        ("22 714", "Invalid machine clock/date payload"),
+        ("230714", "payload tag"),
+        ("221800", "Invalid JURA clock slot 05 payload"),
+        ("22073C", "Invalid JURA clock slot 05 payload"),
+    ],
 )
-def test_invalid_clock_payloads(raw):
-    with pytest.raises(ValueError):
+def test_invalid_clock_payloads(raw, match):
+    with pytest.raises(ValueError, match=match):
         parse_clock(raw)
 
 
-@pytest.mark.parametrize("raw", ["231A021D", "23640B06", "221A0B06", "23 1A0B06"])
-def test_invalid_date_payloads(raw):
-    with pytest.raises(ValueError):
+@pytest.mark.parametrize(
+    "raw,match",
+    [
+        ("231A021D", "Invalid JURA date slot 06 payload"),
+        ("23640B06", "Unexpected machine clock year"),
+        ("221A0B06", "payload tag"),
+        ("23 1A0B06", "payload length"),
+    ],
+)
+def test_invalid_date_payloads(raw, match):
+    with pytest.raises(ValueError, match=match):
         parse_date(raw)
 
 
 def test_timer_values_are_typed_and_strict():
     assert parse_timer("24061E1405") == (time(6, 30), time(20, 5))
-    for raw in ("2480018000", "2418008000", "24063C8000", "0400050B01"):
-        with pytest.raises(ValueError):
+    for raw, match in (
+        ("2480018000", "Invalid JURA timer time pair"),
+        ("2418008000", "Invalid JURA timer time pair"),
+        ("24063C8000", "Invalid JURA timer time pair"),
+        ("0400050B01", "Invalid JURA timer payload"),
+    ):
+        with pytest.raises(ValueError, match=match):
             parse_timer(raw)
 
 

@@ -220,9 +220,7 @@ def test_list_settings_without_profile_raises(sim) -> None:
 
 def test_write_setting_attaches_unlock_failure_to_rejection(sim_factory) -> None:
     """A dongle rejection must not hide a failed keypad release."""
-    sim = sim_factory(
-        setting_write_reply="@tm:00", keypad_unlock_reply="@an:error"
-    )
+    sim = sim_factory(setting_write_reply="@tm:00", keypad_unlock_reply="@an:error")
     c = _paired(sim, with_profile=True)
     try:
         with pytest.raises(ValueError, match="dongle replied") as exc:

@@ -53,8 +53,9 @@ all-days as well as all seven weekdays. `TimerUpdate` includes `previous_on` in
 both text and JSON. All-days blocks edits when switch-on, switch-off, or both
 are configured; the error names the configured pair(s).
 
-`set_weekday_timer(..., total_timeout=60)` checks a shared budget before each
-request and caps reply waits and polling sleeps. It is not a hard wall-clock
+`set_weekday_timer(..., total_timeout=60)` checks a shared budget after each
+scheduled pause and before each request; it caps reply waits and polling
+sleeps. It is not a hard wall-clock
 limit: sending retains the connection's existing transport timeout, and a caller
 callback cannot be interrupted. Connect/authenticate before calling, serialize
 operations on the session, configure bounded transport timeouts and keep the

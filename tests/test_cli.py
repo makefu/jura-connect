@@ -890,6 +890,40 @@ def test_timer_cli_accepts_uppercase_off_and_prints_all_days(
     assert not any(c.startswith(b"@TS:") for c in sim.sent_commands)
 
 
+def test_weekday_timers_read_cli_prints_all_days_and_weekdays(
+    sim_factory, tmp_path, capsys
+):
+    from jura_connect.timers import TIMER_SLOTS
+
+    sim = sim_factory(require_user_accept=False)
+    sim.config.settings.update(
+        dict.fromkeys(TIMER_SLOTS, "2480008000") | {"14": "24061E1405"}
+    )
+    host, port, store_path, auth = _setup_paired_simulator(sim, tmp_path)
+    rc = main(
+        [
+            "--store",
+            str(store_path),
+            "command",
+            "--name",
+            "Sim",
+            "--address",
+            f"{host}:{port}",
+            "--conn-id",
+            "cli-tests",
+            "--auth-hash",
+            auth,
+            "--machine-type",
+            "EF566",
+            "weekday-timers",
+        ]
+    )
+    captured = capsys.readouterr()
+    assert rc == 0
+    assert "all_days:" in captured.out
+    assert "monday:" in captured.out
+
+
 def test_setting_write_rejection_is_cli_error_without_traceback(
     sim_factory, tmp_path, capsys
 ):

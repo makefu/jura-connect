@@ -36,7 +36,9 @@ class UnsupportedProfileError(ValueError):
 
 def require_supported(client: JuraClient) -> None:
     if client.profile is None or client.profile.code not in SUPPORTED_TIMER_PROFILES:
-        raise UnsupportedProfileError("Clock and weekday timers are only verified for EF566")
+        raise UnsupportedProfileError(
+            "Clock and weekday timers are only verified for EF566"
+        )
 
 
 def timer_minute(value: time) -> time:
@@ -226,6 +228,11 @@ def set_timer(
         for offset in (0.25, 1, 3, 6, 10, 15):
             delay = max(0.0, min(anchor + offset, deadline) - wall_time.monotonic())
             wall_time.sleep(delay)
+            if wall_time.monotonic() >= deadline:
+                # A sleep can wake a hair early; checking here keeps the
+                # final raise's message deterministic instead of relying on
+                # the transport timeout of a tiny last poll.
+                raise TimeoutError("Weekday timer total deadline exceeded")
             budget = _remaining(timeout, deadline)
             try:
                 last_observed = TimerSlot.parse(

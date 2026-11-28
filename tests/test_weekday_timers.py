@@ -45,6 +45,8 @@ def test_timer_roundtrip_preserves_switch_off_other_days_clock_and_date(sim_fact
             "on": "06:35:00",
             "off": "20:05:00",
         }
+        assert result.to_dict()["all_days"] == TimerSlot(None, None).to_dict()
+        assert "all_days:" in result.format()
         assert "monday:" in result.format()
         client.set_weekday_timer("monday", None)
         assert sim.config.settings["14"] == "2480001405"
@@ -302,7 +304,9 @@ def test_total_deadline_bounds_polling_and_never_retries(sim_factory):
     client = paired(sim)
     start = wall_time.monotonic()
     try:
-        with pytest.raises(TimeoutError, match="total deadline") as exc:
+        # Message-agnostic: the deadline may surface as the explicit
+        # post-sleep raise or as a transport timeout on the last poll.
+        with pytest.raises(TimeoutError) as exc:
             client.set_weekday_timer(
                 "monday", time(7, 20), timeout=0.2, total_timeout=3
             )
