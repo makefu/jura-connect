@@ -33,18 +33,25 @@ and `jura_connect.DESTRUCTIVE_EXACT` (exact match):
 | maintenance processes | `@TG:01` `@TG:04` `@TG:10` `@TG:21` `@TG:23` `@TG:24` `@TG:25` `@TG:26` `@TG:7E` |
 | machine / counters | `@TF:02` `@TF:05` `@AN:02` |
 | brewing | `@TP:` `@TM:3C,` |
+| clock / weekday timers | `@TM:05,` `@TM:14,` … `@TM:1B,` |
 | dongle settings | `@HW:` |
 | language download | `@TS:F1` `@TT:01` `@TT:02` `@TT:03` `@TT:08` `@TV:81` `@TV:82` |
 | dongle firmware | `@HB` `@HO:` `@HD:` `@HE` `@HT:` and the exact `@HU` |
 
-Two of those need explaining. `@TM:3C,` carries the **trailing comma**
+Three of those need explaining. `@TM:3C,` carries the **trailing comma**
 on purpose: the tuple is prefix-matched and the `@TM:` space is shared
 with harmless register reads, so the bare form would gate `mem-read
-3C`. `@HU` is exact-matched because prefix-matching it would swallow
+3C`. The clock/timer rows are settings writes that schedule an
+**unattended switch-on**, so they gate despite writing no moving part;
+their prefixes derive from `timers.TIMER_SLOTS` (cross-checked by
+`test_timer_gate_registry_tracks_the_entire_slot_catalog`), and the
+comma keeps the bare `@TM:05` reads ungated. `@HU` is exact-matched because prefix-matching it would swallow
 the read-only `@HU?` status frame. `jura_connect.match_destructive()`
 is the single matcher the runtime gate, the `raw` inspector and the
 simulator all share, so `command raw '@TG:24'` is gated too — the
-bypass cannot be used by accident.
+bypass cannot be used by accident. It uppercases the frame once, so a
+lowercase copy-pasted `raw` frame such as `'@tm:05,2207143e'` is gated
+as well.
 
 ## Risk notes
 

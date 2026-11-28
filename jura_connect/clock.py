@@ -18,6 +18,7 @@ from .settings import locked_setting_write
 if TYPE_CHECKING:
     from .client import JuraClient
 
+CLOCK_SLOT = "05"
 SUPPORTED_CLOCK_PROFILES = timers.SUPPORTED_TIMER_PROFILES
 TIMER_ADDRESSES = timers.TIMER_SLOTS
 TimerTimes = tuple[time | None, time | None]
@@ -63,7 +64,7 @@ def parse_timer(raw: str) -> TimerTimes:
 
 def read_clock(client: JuraClient, *, timeout: float) -> time:
     require_supported(client)
-    return parse_clock(client.read_setting("05", timeout=timeout))
+    return parse_clock(client.read_setting(CLOCK_SLOT, timeout=timeout))
 
 
 def read_date(client: JuraClient, *, timeout: float) -> date:
@@ -93,7 +94,7 @@ def set_clock(
     """
     require_supported(client)
     timers.timer_minute(value)
-    body = f"05,22{value.hour:02X}{value.minute:02X}"
+    body = f"{CLOCK_SLOT},22{value.hour:02X}{value.minute:02X}"
     return locked_setting_write(
         client, body, timeout=timeout, before_write=before_write
     )

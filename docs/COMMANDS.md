@@ -1,6 +1,6 @@
 # Named-command catalogue
 
-The complete CLI catalogue as of this release — 27 read-only and 26
+The complete CLI catalogue as of this release — 29 read-only and 28
 destructive commands, generated from `jura_connect.commands`, so the
 CLI and `jura_connect.list_commands()` can never drift apart. Query it
 live with `jura-connect command --list` / `--help`.
@@ -23,18 +23,20 @@ risk notes.
   lock                                                lock the front-panel display (@TS:01)
   unlock                                              unlock the front-panel display (@TS:00)
   mem-read <addr>                                     read a memory/setting slot (@TM:<addr>); firmware-specific
-  register-read <bank>                                read a register bank (@TR:<bank>); firmware-specific
+  register-read <bank>                                read a register bank (@TR:<bank>); firmware-specific — TT237W answers a page-less bank read with nothing at all, so this blocks for the full timeout; use raw '@TR:<bank>,<page>'
   cancel                                              cancel the running product step (@TG:FF); the 'abort this brew' verb
   raw <frame>                                         send a verbatim '@…' command; payload checked against the destructive set
+  machine-clock                                       read the local EF566 machine clock (not a coffee timer)
+  weekday-timers                                      read EF566 weekday and all-days switch-on/off timers
   setting <name> [<value>]                            read or write one machine setting ('hardness', 'language', 'units', 'auto_off', 'brightness', 'milk_rinsing', 'frother_instructions' on the S8 EB / EF1091); the second arg writes and is gated
   progress [<seconds>]                                watch the machine's @TV: product-progress stream and decode it (read-only; stops on the ENJOY frame or after <seconds>)
   special-counters                                    special counter bank (@TR:52 paginated; 4 pages) — cold brew, sweet foam & friends; declared by 14 of the 89 profiles
   barista-counters                                    barista counter bank (@TR:34 paginated) — declared by 4 profiles; not read by the J.O.E. app, so untested on hardware
   daily-brews                                         per-product brew counters since the last daily reset (@TR:42 paginated); not read by the J.O.E. app
   daily-barista-counters                              barista counters since the last daily reset (@TR:44 paginated); not read by the J.O.E. app
-  settings                                            read every machine setting; tries the XML's batch bank (@TM:00,FC) and falls back to one @TM:<arg> per setting
+  settings                                            read every machine setting; tries the XML's batch bank (@TM:00,FC) and falls back to one @TM:<arg> per setting — the S8 EB rejects the bank, so the fallback is the normal path there
   limits <product>                                    live per-product parameter limits (@TM:60); the ranges the machine allows right now, as opposed to the XML's static ones
-  pmode-product <product>                             read one product's stored programmable-recipe settings (@TM:41,<code>); APK-derived, hardware-untested
+  pmode-product <product>                             read one product's stored programmable-recipe settings (@TM:41,<code>); the S8 EB refuses it (@tm:C1), so the populated decode stays APK-derived and untested
   processes                                           list the maintenance processes this machine declares (from the machine profile; no machine I/O)
   process-watch [<seconds>]                           decode the machine's pushed maintenance-state stream (read-only; names each @TV: state via the machine XML)
   coffee-timer-time <time>                            tell the machine the wall-clock time a coffee timer refers to (@TV:84); APK-derived, untested on hardware
@@ -45,6 +47,8 @@ risk notes.
 ## Destructive (require `--allow-destructive-commands`)
 
 ```
+  set-machine-clock <time>                            [destructive] set the EF566 machine clock to local HH:MM
+  set-weekday-timer <weekday> <time>                  [destructive] change one EF566 weekday switch-on time
   clean                                               [destructive] start coffee-system cleaning cycle (@TG:24)
   descale                                             [destructive] start descaling cycle (@TG:25)
   filter-change                                       [destructive] run water-filter change procedure (@TG:26)

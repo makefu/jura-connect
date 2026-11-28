@@ -76,7 +76,7 @@ import threading
 import time
 from collections.abc import Iterator
 
-from . import language, protocol
+from . import clock, language, protocol
 from .client import (
     COFFEE_TIMER_BLOB_HEX_LEN,
     OVERFLOW_COUNTER_BANK,
@@ -995,7 +995,7 @@ class Simulator:
         pattern = match_destructive(cmd)
         setting_write = any(
             cmd.upper().startswith(f"@TM:{slot},")
-            for slot in ("05", *timers.TIMER_SLOTS)
+            for slot in (clock.CLOCK_SLOT, *timers.TIMER_SLOTS)
         )
         if pattern is not None and not (
             self.config.allow_setting_writes and setting_write
