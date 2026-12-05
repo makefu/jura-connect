@@ -225,6 +225,7 @@ rows below have been confirmed against physical hardware by someone:
 | GIGA 6 (**EF566**) | twin-grinder ratio; clock + weekday timers | @martins-netizen | [`docs/EF566_GRINDER_RATIO.md`](docs/EF566_GRINDER_RATIO.md), [#18](https://github.com/makefu/jura-connect/pull/18)/[#19](https://github.com/makefu/jura-connect/pull/19) |
 | GIGA 10 (**EF1065**) | pairing, live status, product listing | @chamseddine04 | [#12](https://github.com/makefu/jura-connect/issues/12) |
 | E6 (EF532 / **EF1030**) | brew blob; PIN-protected pairing | maintainer, @kykc | §5.9 of PROTOCOL.md, [#3](https://github.com/makefu/jura-connect/pull/3) |
+| E8 (**EF533**) | pairing with explicit `--machine-type`, status/alerts, maintenance counters, per-product counters, filter-change pickup, `espresso` brewed via jura-connect-hass | @alexeymalihin | [#22](https://github.com/makefu/jura-connect/pull/22) |
 | S10 (**EF1123**) | profile contributed; no wire-level report yet | @DaftHonk | [#5](https://github.com/makefu/jura-connect/pull/5) |
 | A8 (**EF1171M**) | discovery, status, maintenance counters work; no bundled profile yet, falls back to the EF536 baseline | @jybisiaux | [#20](https://github.com/makefu/jura-connect/issues/20) |
 
