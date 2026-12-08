@@ -1,4 +1,4 @@
-### EF566 machine clock (GIGA 6)
+### EF566 / EF1065 machine clock (GIGA 6, GIGA 10)
 
 The machine's own clock can be read with `client.read_clock()` and its date
 with `client.read_clock_date()`. `client.read_clock_timers()` returns eight
@@ -19,6 +19,15 @@ Named commands: `machine-clock` (read) and `set-machine-clock 07:20` (requires
 **Hardware evidence is limited to one GIGA 6 / EF566.** On 6 November 2026,
 a clock initially one hour ahead was corrected backwards and its continued
 running verified; the date and all eight timer slots stayed unchanged.
+
+**One GIGA 10 (EA) / EF1065 behaves the same.** On 8 December 2026 its clock,
+date and timer block were read, then `set_clock` moved the clock two minutes
+back and then to the correct local minute. Both writes were acknowledged with
+`@tm:05`. The read straight after release still showed the old value and the
+read 3 seconds later the new one, matching the delayed application above. A minute
+later the clock had kept running and the date and all eight timer slots were
+unchanged. Its WiFi is unreachable while the machine is switched off.
+
 Other models, including the maintainer's EF1091, are deliberately rejected.
 An actual scheduled DST transition has not been observed on hardware; a
 consumer such as Home Assistant can trigger this API when its UTC offset changes.
@@ -50,8 +59,9 @@ The callback should be quick and must not start another machine operation.
 
 ## Failure contract and supported variants
 
-`SUPPORTED_CLOCK_PROFILES` shares the timer profile allowlist. Only EF566 is
-verified; variants such as EF566V2 are rejected pending hardware evidence.
+`SUPPORTED_CLOCK_PROFILES` shares the timer profile allowlist. Only EF566 and
+EF1065 are verified. Variants such as EF566V2 are rejected pending hardware
+evidence.
 `SettingRejectedError` means an explicit lock/write rejection — `@an:error` or the
 canonical `@tm:00` rejection token for a non-`00` argument;
 `SettingUncertainError` means an unexpected acknowledgement or failed release.

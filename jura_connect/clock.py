@@ -1,4 +1,4 @@
-"""EF566 machine clock protocol, verified on one GIGA 6.
+"""EF566/EF1065 machine clock protocol, verified on one GIGA 6 and one GIGA 10.
 
 This is the machine's clock, not the separate scheduled-product coffee timer.
 The caller supplies local wall time and owns timezone/DST policy. No NTP or

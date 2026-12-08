@@ -6,6 +6,13 @@ the project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+- **GIGA 10 (EF1065) joins the clock and weekday-timer allowlist.** Its
+  `@TM:05`/`06` clock and date and `@TM:14`..`1B` timer slots use the
+  EF566 layout. Reads, a clock correction and weekday switch-on writes
+  were verified on one machine, and a written switch-on did switch it
+  on ([#21](https://github.com/makefu/jura-connect/issues/21)).
+
 ### Changed
 - **README is user-facing only.** Deep-dive material moved to new
   `docs/VERIFICATION.md` (hardware- vs simulator-verified tables),

@@ -1107,11 +1107,11 @@ class JuraClient:
         return reply
 
     def read_clock(self, *, timeout: float = 1.5) -> datetime.time:
-        """Read the EF566 machine clock; distinct from the coffee timer."""
+        """Read the EF566/EF1065 machine clock; distinct from the coffee timer."""
         return clock.read_clock(self, timeout=timeout)
 
     def read_clock_date(self, *, timeout: float = 1.5) -> datetime.date:
-        """Read the EF566 date. Writing the date is not supported."""
+        """Read the EF566/EF1065 date. Writing the date is not supported."""
         return clock.read_date(self, timeout=timeout)
 
     def read_clock_timers(
@@ -1127,7 +1127,7 @@ class JuraClient:
         timeout: float = 3.0,
         before_write: Callable[[], None] | None = None,
     ) -> str:
-        """Write local HH:MM on EF566 and confirm keypad release.
+        """Write local HH:MM on EF566/EF1065 and confirm keypad release.
 
         No timezone conversion or NTP. Caller must validate the date and
         schedule and verify application/continued running after this ACK.
@@ -1138,7 +1138,7 @@ class JuraClient:
     def read_weekday_timers(
         self, *, timeout: float = 1.5
     ) -> dict[str, timers.TimerSlot]:
-        """Read the EF566 weekday and all-days switch-on/off block."""
+        """Read the EF566/EF1065 weekday and all-days switch-on/off block."""
         return timers.read_timers(self, timeout=timeout)
 
     def set_weekday_timer(

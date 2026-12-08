@@ -1579,13 +1579,13 @@ _SPECS: tuple[CommandSpec, ...] = (
     ),
     CommandSpec(
         name="machine-clock",
-        description="read the local EF566 machine clock (not a coffee timer)",
+        description="read the local EF566/EF1065 machine clock (not a coffee timer)",
         arguments=(),
         runner=_r_machine_clock,
     ),
     CommandSpec(
         name="set-machine-clock",
-        description="[destructive] set the EF566 machine clock to local HH:MM",
+        description="[destructive] set the EF566/EF1065 machine clock to local HH:MM",
         arguments=(Argument("time", "local HH:MM, without seconds or timezone"),),
         runner=_r_set_machine_clock,
         destructive=True,
@@ -1598,13 +1598,13 @@ _SPECS: tuple[CommandSpec, ...] = (
     ),
     CommandSpec(
         name="weekday-timers",
-        description="read EF566 weekday and all-days switch-on/off timers",
+        description="read EF566/EF1065 weekday and all-days switch-on/off timers",
         arguments=(),
         runner=_r_weekday_timers,
     ),
     CommandSpec(
         name="set-weekday-timer",
-        description="[destructive] change one EF566 weekday switch-on time",
+        description="[destructive] change one EF566/EF1065 weekday switch-on time",
         arguments=(
             Argument("weekday", "monday through sunday"),
             Argument("time", "local HH:MM or off"),

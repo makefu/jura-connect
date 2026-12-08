@@ -1,4 +1,4 @@
-"""EF566 timer layout and codec shared with machine-clock guards."""
+"""EF566/EF1065 timer layout and codec shared with machine-clock guards."""
 
 from __future__ import annotations
 
@@ -13,7 +13,7 @@ from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     from .client import JuraClient
 
-SUPPORTED_TIMER_PROFILES = frozenset({"EF566"})
+SUPPORTED_TIMER_PROFILES = frozenset({"EF566", "EF1065"})
 WEEKDAYS = (
     "monday",
     "tuesday",
@@ -37,7 +37,7 @@ class UnsupportedProfileError(ValueError):
 def require_supported(client: JuraClient) -> None:
     if client.profile is None or client.profile.code not in SUPPORTED_TIMER_PROFILES:
         raise UnsupportedProfileError(
-            "Clock and weekday timers are only verified for EF566"
+            "Clock and weekday timers are only verified for EF566 and EF1065"
         )
 
 
