@@ -26,8 +26,8 @@ risk notes.
   register-read <bank>                                read a register bank (@TR:<bank>); firmware-specific — TT237W answers a page-less bank read with nothing at all, so this blocks for the full timeout; use raw '@TR:<bank>,<page>'
   cancel                                              cancel the running product step (@TG:FF); the 'abort this brew' verb
   raw <frame>                                         send a verbatim '@…' command; payload checked against the destructive set
-  machine-clock                                       read the local EF566 machine clock (not a coffee timer)
-  weekday-timers                                      read EF566 weekday and all-days switch-on/off timers
+  machine-clock                                       read the local EF566/EF1065 machine clock (not a coffee timer)
+  weekday-timers                                      read EF566/EF1065 weekday and all-days switch-on/off timers
   setting <name> [<value>]                            read or write one machine setting ('hardness', 'language', 'units', 'auto_off', 'brightness', 'milk_rinsing', 'frother_instructions' on the S8 EB / EF1091); the second arg writes and is gated
   progress [<seconds>]                                watch the machine's @TV: product-progress stream and decode it (read-only; stops on the ENJOY frame or after <seconds>)
   special-counters                                    special counter bank (@TR:52 paginated; 4 pages) — cold brew, sweet foam & friends; declared by 14 of the 89 profiles
@@ -47,8 +47,8 @@ risk notes.
 ## Destructive (require `--allow-destructive-commands`)
 
 ```
-  set-machine-clock <time>                            [destructive] set the EF566 machine clock to local HH:MM
-  set-weekday-timer <weekday> <time>                  [destructive] change one EF566 weekday switch-on time
+  set-machine-clock <time>                            [destructive] set the EF566/EF1065 machine clock to local HH:MM
+  set-weekday-timer <weekday> <time>                  [destructive] change one EF566/EF1065 weekday switch-on time
   clean                                               [destructive] start coffee-system cleaning cycle (@TG:24)
   descale                                             [destructive] start descaling cycle (@TG:25)
   filter-change                                       [destructive] run water-filter change procedure (@TG:26)

@@ -17,9 +17,9 @@ from jura_connect.commands import DestructiveCommandError
 RAW = {"05": "220812", "06": "231A0B06", **dict.fromkeys(TIMER_ADDRESSES, "2480008000")}
 
 
-def paired(sim):
+def paired(sim, model="EF566"):
     client = JuraClient(
-        *sim.address, conn_id="clock-tests", profile=load_profile("EF566")
+        *sim.address, conn_id="clock-tests", profile=load_profile(model)
     )
     client.pair(timeout=2)
     return client
@@ -61,10 +61,11 @@ def test_rejected_prewrite_guard_never_writes_and_still_releases_keys(sim_factor
         client.close()
 
 
-def test_clock_roundtrip_preserves_date_and_all_timers(sim_factory):
+@pytest.mark.parametrize("model", ["EF566", "EF1065"])
+def test_clock_roundtrip_preserves_date_and_all_timers(sim_factory, model):
     sim = sim_factory(allow_setting_writes=True, require_user_accept=False)
     sim.config.settings.update(RAW)
-    client = paired(sim)
+    client = paired(sim, model)
     try:
         assert client.read_clock() == time(8, 18)
         assert client.read_clock_date() == date(2026, 11, 6)

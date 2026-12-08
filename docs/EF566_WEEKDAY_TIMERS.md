@@ -1,4 +1,4 @@
-### EF566 weekday switch-on timers (GIGA 6)
+### EF566 / EF1065 weekday switch-on timers (GIGA 6, GIGA 10)
 
 `client.read_weekday_timers()` reads the seven weekday slots plus all-days.
 `client.set_weekday_timer("monday", datetime.time(6, 35))` changes only Monday's
@@ -18,7 +18,15 @@ The setter and raw timer-write forms require the destructive-command gate.
 from 06:30 to 06:35 and restored; delayed readback and unchanged remaining
 slots were verified. The combined Home Assistant candidate also confirmed a
 timer edit and weekday display. Every weekday's complete switching sequence
-has not been individually observed on hardware. Other models are rejected.
+has not been individually observed on hardware.
+
+**One GIGA 10 (EA) / EF1065 answers the same slots in the same layout.** On
+30 November and 8 December 2026 its weekday slots were read, single-weekday
+switch-on writes were verified by readback (Tuesday 07:29, then Sunday set to
+09:00 and restored with `set_weekday_timer`), with every other slot unchanged.
+A written switch-on did switch the machine on: on 1 December it came online by
+itself at 07:29. Its WiFi is unreachable while the machine is switched off, so
+timers can only be read or written while it is on. Other models are rejected.
 
 ## Observed wire format
 
@@ -43,9 +51,10 @@ switch-off, clock or date. A configured all-days entry blocks editing.
 
 This PR is stacked on the clock API in #18. Timer layout, disabled markers and
 `SUPPORTED_TIMER_PROFILES` live in `timers.py`; the clock guard delegates to its
-codec and reader. Only EF566 is allowed; EF566V2 and all other unverified variants
-are rejected. Both setters use `settings.locked_setting_write`, including the
-optional post-lock `before_write` guard and lossless primary-error handling.
+codec and reader. Only EF566 and EF1065 are allowed. EF566V2 and all other
+unverified variants are rejected. Both setters use
+`settings.locked_setting_write`, including the optional post-lock
+`before_write` guard and lossless primary-error handling.
 See [EF566_CLOCK.md](EF566_CLOCK.md#failure-contract-and-supported-variants).
 
 The read command returns `TimerRead` without update-only metadata and displays

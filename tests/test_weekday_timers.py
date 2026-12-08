@@ -21,18 +21,21 @@ RAW = dict.fromkeys(TIMER_SLOTS, "2480008000") | {
 }
 
 
-def paired(sim):
+def paired(sim, model="EF566"):
     client = JuraClient(
-        *sim.address, conn_id="timer-tests", profile=load_profile("EF566")
+        *sim.address, conn_id="timer-tests", profile=load_profile(model)
     )
     client.pair(timeout=2)
     return client
 
 
-def test_timer_roundtrip_preserves_switch_off_other_days_clock_and_date(sim_factory):
+@pytest.mark.parametrize("model", ["EF566", "EF1065"])
+def test_timer_roundtrip_preserves_switch_off_other_days_clock_and_date(
+    sim_factory, model
+):
     sim = sim_factory(allow_setting_writes=True, require_user_accept=False)
     sim.config.settings.update(RAW)
-    client = paired(sim)
+    client = paired(sim, model)
     try:
         result = client.set_weekday_timer("monday", time(6, 35))
         assert result.previous_on == time(6, 30)

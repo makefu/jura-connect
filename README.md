@@ -224,6 +224,7 @@ rows below have been confirmed against physical hardware by someone:
 | Z10 (**EF545**) | milk `milk_amount`/foam phases brewed and physically checked | @Legendberg | [#7](https://github.com/makefu/jura-connect/pull/7) |
 | GIGA 6 (**EF566**) | twin-grinder ratio; clock + weekday timers | @martins-netizen | [`docs/EF566_GRINDER_RATIO.md`](docs/EF566_GRINDER_RATIO.md), [#18](https://github.com/makefu/jura-connect/pull/18)/[#19](https://github.com/makefu/jura-connect/pull/19) |
 | GIGA 10 (**EF1065**) | pairing, live status, product listing | @chamseddine04 | [#12](https://github.com/makefu/jura-connect/issues/12) |
+| GIGA 10 (**EF1065**) | clock + weekday timers (read, set, a timer switch-on observed) | @pdecat | [#21](https://github.com/makefu/jura-connect/issues/21) |
 | E6 (EF532 / **EF1030**) | brew blob; PIN-protected pairing | maintainer, @kykc | §5.9 of PROTOCOL.md, [#3](https://github.com/makefu/jura-connect/pull/3) |
 | E8 (**EF533**) | pairing with explicit `--machine-type`, status/alerts, maintenance counters, per-product counters, filter-change pickup, `espresso` brewed via jura-connect-hass | @alexeymalihin | [#22](https://github.com/makefu/jura-connect/pull/22) |
 | S10 (**EF1123**) | profile contributed; no wire-level report yet | @DaftHonk | [#5](https://github.com/makefu/jura-connect/pull/5) |
@@ -248,15 +249,18 @@ differently:
   "automatic turning on" (weekday switch-on times) is a machine-menu
   feature; the library API to read and edit those timers is
   introduced in [#19](https://github.com/makefu/jura-connect/pull/19)
-  (currently EF566-verified only) — Z10 owners are invited to test it
-  there.
+  (currently verified on EF566 and EF1065 only), and Z10 owners are
+  invited to test it there.
 - **GIGA 6 (EF566)** — twin grinders: `brew espresso grinder=100_0`
   selects the left hopper only, `0_100` the right; physically verified
-  ([docs/EF566_GRINDER_RATIO.md](docs/EF566_GRINDER_RATIO.md)). It is
-  also the only machine so far with a clock/date/weekday-timer API —
-  `machine-clock`, `set-machine-clock`, `weekday-timers` — gated to
-  EF566 until other models are confirmed
-  ([#18](https://github.com/makefu/jura-connect/pull/18)/[#19](https://github.com/makefu/jura-connect/pull/19)).
+  ([docs/EF566_GRINDER_RATIO.md](docs/EF566_GRINDER_RATIO.md)). It and the
+  GIGA 10 (EF1065) are so far the only machines with a clock/date/weekday-timer
+  API (`machine-clock`, `set-machine-clock`, `weekday-timers`), gated to
+  EF566 and EF1065 until other models are confirmed
+  ([#18](https://github.com/makefu/jura-connect/pull/18)/[#19](https://github.com/makefu/jura-connect/pull/19),
+  [#21](https://github.com/makefu/jura-connect/issues/21)). The GIGA 10's
+  WiFi is down while it is switched off, so its timers can only be read or
+  edited while it is on.
 - **S8 EB / old T-protocol machines (e.g. EF1091)** — two firmware
   behaviours worth knowing: the TT237W dongle ignores unicast UDP
   discovery, so pair with an explicit `--machine-type`; and it does

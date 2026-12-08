@@ -10,8 +10,9 @@ tested by whom is in the README's supported-machines table.
 ## Verified against physical hardware
 
 A JURA S8 EB / EF1091 running TT237W V06.11, plus an E6 for the brew
-blob, a Z10/EF545 for the milk parameters, and a GIGA 6/EF566 for the
-twin-grinder ratio. The raw frames behind the captured rows are in
+blob, a Z10/EF545 for the milk parameters, a GIGA 6/EF566 for the
+twin-grinder ratio, and a GIGA 6/EF566 plus a GIGA 10/EF1065 for the machine
+clock and weekday switch-on timers. The raw frames behind the captured rows are in
 [`captures/`](captures/):
 
 | Capability | Status |
