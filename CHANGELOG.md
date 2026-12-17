@@ -7,6 +7,13 @@ the project adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- **33 article numbers added to `JOE_MACHINES.TXT`** that J.O.E. 5.0.1
+  (`machineConfigs/machines.json`, generated 2026-11-24) knows but the
+  catalogue lacked: E10 (EF1119, including 15720), A8 (EF1171), W8
+  (EF1096V2), W4 (EF1115V2), XP10/XP10c (EF1143), S8 (EF1151), GIGA X12c
+  (EF1147), GIGA 10 (EF1065), Z10 (EF1208) and E8 (EF1120). Test and
+  demo entries are left out. Not tested on real machines
+  ([#24](https://github.com/makefu/jura-connect/issues/24)).
 - **GIGA 10 (EF1065) joins the clock and weekday-timer allowlist.** Its
   `@TM:05`/`06` clock and date and `@TM:14`..`1B` timer slots use the
   EF566 layout. Reads, a clock correction and weekday switch-on writes
