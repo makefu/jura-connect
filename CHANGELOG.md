@@ -6,13 +6,39 @@ the project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.15.0] — 2026-12-17
+
 ### Added
+- **The GIGA 6 clock is a typed library API.** `JuraClient.read_clock()`
+  / `read_clock_date()` / `read_clock_timers()` and `set_clock()` read and
+  write the machine's `@TM:05` clock register, `@TM:06` date and
+  `@TM:14`..`@TM:1B` weekday-timer slots as `datetime.time` /
+  `datetime.date` values instead of raw hex, with the GIGA 6's confirmed
+  keypad-lock / write / unlock transaction in
+  `jura_connect.clock`. The clock and weekday-timer prefixes are behind
+  the destructive gate: a written switch-on can fire while nobody watches
+  the machine. `docs/EF566_CLOCK.md` documents the protocol
+  ([#18](https://github.com/makefu/jura-connect/pull/18)).
+- **Weekday-timer read/write API.** `read_weekday_timers()` returns every
+  slot with its all-days state; `set_weekday_timer(day, value)` writes one
+  slot, rejects an invalid timer type before any I/O, retains the primary
+  failure, reports the slots that differ after the write and bounds the
+  verification read with a total deadline
+  ([#19](https://github.com/makefu/jura-connect/pull/19)).
+- **Named commands `machine-clock`, `set-machine-clock`,
+  `weekday-timers` and `set-weekday-timer`**, and the setting failure
+  modes are public: `SettingRejectedError`, `SettingUncertainError` and
+  `UnsupportedProfileError` are exported from the package root, so a
+  consumer branches on the class instead of the message. A `@tm:00`
+  dongle rejection is a `SettingRejectedError`, not an uncertain write,
+  and the CLI's setting runners raise `CommandError` instead of a bare
+  traceback.
 - **33 article numbers added to `JOE_MACHINES.TXT`** that J.O.E. 5.0.1
-  (`machineConfigs/machines.json`, generated 2026-11-24) knows but the
-  catalogue lacked: E10 (EF1119, including 15720), A8 (EF1171), W8
-  (EF1096V2), W4 (EF1115V2), XP10/XP10c (EF1143), S8 (EF1151), GIGA X12c
-  (EF1147), GIGA 10 (EF1065), Z10 (EF1208) and E8 (EF1120). Test and
-  demo entries are left out. Not tested on real machines
+  (`machineConfigs/machines.json`, generated 2026-11-24) namely:
+  E10 (EF1119, including 15720), A8 (EF1171), W8 (EF1096V2),
+  W4 (EF1115V2), XP10/XP10c (EF1143), S8 (EF1151), GIGA X12c (EF1147),
+  GIGA 10 (EF1065), Z10 (EF1208) and E8 (EF1120).
+  Test and demo entries are left out. Not tested on real machines
   ([#24](https://github.com/makefu/jura-connect/issues/24)).
 - **GIGA 10 (EF1065) joins the clock and weekday-timer allowlist.** Its
   `@TM:05`/`06` clock and date and `@TM:14`..`1B` timer slots use the
@@ -29,7 +55,23 @@ the project adheres to [Semantic Versioning](https://semver.org/).
   PyPI setup). The README gains a supported/tested machines table and
   a model-specific features section (Z10 split-phase milk and counter
   quirk, GIGA 6 twin grinders and clock/timer APIs, TT237W discovery
-  and PMode behaviour, catalogue-wide capability counts).
+  and PMode behaviour, catalogue-wide capability counts). The
+  hardware-verified table gains the JURA E8 (EF533)
+  ([#22](https://github.com/makefu/jura-connect/pull/22)), and
+  `docs/DESTRUCTIVE.md` now lists the clock/timer prefixes the gate
+  rejects.
+- **Targeted discovery probes use a kernel-selected source address** so
+  their receive sockets are not exposed on unrelated interfaces; the
+  bounded wildcard listener stays for broadcast replies
+  ([#16](https://github.com/makefu/jura-connect/pull/16)).
+
+### Fixed
+- **A failed keypad release no longer hides the failure that caused it.**
+  The clock/timer transaction keeps the primary exception and attaches the
+  release failure as a note; the release-ACK loss on an applied write is
+  still swallowed, and the write's deadline check runs right after each
+  scheduled pause so the final failure is the explicit budget one, not a
+  timing-dependent transport message.
 
 ## [0.14.0] — 2026-10-02
 
