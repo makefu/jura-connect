@@ -6,6 +6,8 @@ the project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.16.0] — 2026-12-23
+
 ### Added
 - **EF1106 (Z10 EB) Flat White accepts the extra-shot preselection.**
   A hardware-verified override adds `xtrashot` to product `0x2E` when
@@ -17,6 +19,12 @@ the project adheres to [Semantic Versioning](https://semver.org/).
   bundled XML is not modified.
   ([#26](https://github.com/makefu/jura-connect/issues/26),
   [docs/EF1106_EXTRA_SHOT.md](docs/EF1106_EXTRA_SHOT.md))
+- **Machine-specific hidden capabilities are a declarative table.**
+  `HARDWARE_PRESELECTION_OVERRIDES` in `jura_connect.profile` holds
+  `HardwarePreselectionOverride` entries keyed by machine code, exact
+  XML revision, required capability and product code, each carrying its
+  hardware-report source. The EF1106 extra-shot entry is the first
+  row; future verified quirks are added as rows, not as parser logic.
 
 ## [0.15.0] — 2026-12-17
 
