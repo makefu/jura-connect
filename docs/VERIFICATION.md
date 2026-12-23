@@ -24,6 +24,7 @@ clock and weekday switch-on timers. The raw frames behind the captured rows are 
 | Per-machine profiles — 89 bundled XMLs from the J.O.E. APK; alert names + product codes are looked up per `EF_code` so a Cortado on an S8 EB names itself, not `0x2B=2` | ✓ |
 | Machine settings: single-setting read and checksummed write | ✓ |
 | Brewing by product name — `brew hotwater water=220 temp=high` — with water / strength / temperature / bypass overrides validated against the machine XML | ✓ ; the `@TP:` recipe-blob format is verified by physically brewing, see §5.9 of [PROTOCOL.md](PROTOCOL.md) |
+| Z10 EB Flat White extra shot | ✓ on EF1106 (article 15609, XML 4.6); mask=02, two extraction phases reported, no raw trace; [hardware report](EF1106_EXTRA_SHOT.md), [issue #26](https://github.com/makefu/jura-connect/issues/26) |
 | Twin-grinder ratio (`GRINDER_RATIO`, F2) | ✓ on a GIGA 6 / EF566; `100_0=00` selects the left hopper only and `0_100=04` the right hopper only ; no raw trace — physical observation, see [EF566_GRINDER_RATIO.md](EF566_GRINDER_RATIO.md) |
 | Product progress — `@TV:` decoding, `brew(follow=True)`, `progress` | ✓ **for the coffee path**: a whole `cafe_barista` decoded frame-for-frame (grind → water → bypass → `ENJOY`), percentage, product resolution. Milk, steam and the maintenance states are *not* covered — see the second table |
 | Live per-product limits (`@TM:60`) | ✓ ; seven products, checksum required and accepted |
@@ -39,7 +40,7 @@ clock and weekday switch-on timers. The raw frames behind the captured rows are 
 | Barista and daily counter banks + daily reset; the `@TR:52` slot→name map | `@TR:34/35/42..45`, `@TF:05` | §5.5 |
 | Batch settings read — the address is *confirmed absent* on an S8 EB, so the reply layout remains a guess with a per-setting fallback | `@TM:00,FC` | §5.7 |
 | Programmable-recipe (PMode) writes | `@TM:41` / `@TM:42` | §5.6 |
-| Brew preselections (extra shot, double, powder, cold brew, sweet foam) | `@TP:` mask / overwrites | §5.13 |
+| Other brew preselections (apart from EF1106 Flat White extra shot) | `@TP:` mask / overwrites | §5.13 |
 | Coffee timer (scheduled brew) | `@TM:3C` + `@TV:84` | §5.12 |
 | Language download **transfer** (a machine that declares no support was seen to answer `@TT:00` with silence) | `@TS:F1` / `@TT:xx` / `@TV:8x` | §5.14 |
 | Milk cooler **update**, dongle restart, dongle firmware OTA | `@HU` / `@HT:3` / `@HB`…`@HE` | §5.15 |

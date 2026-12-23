@@ -16,9 +16,9 @@ mechanisms exist, and J.O.E. picks between them purely on the
 
 The encodings are transcribed from the J.O.E. APK
 (``AppProduct.c`` / ``PreselectArgument``); see PROTOCOL.md §5.13. No
-hardware was available when these tests were written, so **no assertion
-below claims a hardware-verified wire format** — they pin the
-transcription down, not the machine's behaviour.
+hardware was available when the original tests were written. The
+EF1106 Flat White extra-shot case additionally pins the recipe bytes
+reported in issue #26; the simulator cannot verify physical behaviour.
 """
 
 from __future__ import annotations
@@ -384,6 +384,66 @@ def test_intake_f18_machine_uses_a_mask_byte_not_a_product_swap() -> None:
     assert (
         prof.plan_preselections(espresso, ["coldbrew", "strongcoldbrew"]).mask == 0x90
     )
+
+
+def test_ef1106_flat_white_extra_shot_matches_hardware_report() -> None:
+    """Issue #26: the named toggle must match the tested raw mask."""
+    prof = load_profile("EF1106")
+    flat_white = prof.product_by_code[0x2E]
+    assert prof.version == "4.6"
+    assert prof.intake_f18 is True
+    assert flat_white.supports_preselection("extra_shot")
+    normal = prof.plan_preselections(flat_white, mask=0).build_recipe_hex()
+    extra = prof.plan_preselections(flat_white, ["extra_shot"])
+    assert extra.product is flat_white
+    assert extra.mask == 0x02
+    assert extra.byte_overwrites == ()
+    assert normal == "2E00050C0E020100010000000000000004000000"
+    assert extra.build_recipe_hex() == "2E00050C0E020100010000000000000004000002"
+    assert (
+        extra.build_recipe_hex()
+        == prof.plan_preselections(flat_white, mask=0x02).build_recipe_hex()
+    )
+    with pytest.raises(ValueError, match="combination"):
+        prof.plan_preselections(flat_white, ["extra_shot", "sweetfoam"])
+
+
+def test_ef1106_extra_shot_override_is_narrow() -> None:
+    eb = load_profile("EF1106")
+    assert [p.code for p in eb.products if "xtrashot" in p.preselections] == [0x2E]
+    for code, product_code in (("EF1106", 0x04), ("EF1208", 0x2E)):
+        prof = load_profile(code)
+        product = prof.product_by_code[product_code]
+        with pytest.raises(ValueError, match="not supported"):
+            prof.plan_preselections(product, ["extra_shot"])
+    ea = load_profile("EF545")
+    legacy = ea.plan_preselections(ea.product_by_code[0x2E], ["extra_shot"])
+    assert legacy.mask is None
+    assert legacy.byte_overwrites == ((7, 0x02),)
+
+
+def test_ef1106_extra_shot_simulator_and_catalogue(sim) -> None:
+    from jura_connect.commands import ProductCatalogue
+
+    c = _paired(sim, "EF1106")
+    try:
+        catalogue = run_named(c, "products", [], timeout=1.0).value
+        assert isinstance(catalogue, ProductCatalogue)
+        flat_white = next(p for p in catalogue.products if p.name == "flat_white")
+        assert "xtrashot" in flat_white.preselections
+        result = run_named(
+            c,
+            "brew",
+            ["flat_white", "extra_shot"],
+            timeout=2.0,
+            allow_destructive=True,
+        )
+        assert result.value.startswith("@an:error")
+    finally:
+        c.close()
+    assert [f for f in sim.sent_commands if f.startswith(b"@TP:")] == [
+        b"@TP:2E00050C0E020100010000000000000004000002"
+    ]
 
 
 def test_mask_escape_hatch_overrides_the_computed_byte() -> None:
