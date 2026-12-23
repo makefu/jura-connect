@@ -6,6 +6,18 @@ the project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+- **EF1106 (Z10 EB) Flat White accepts the extra-shot preselection.**
+  A hardware-verified override adds `xtrashot` to product `0x2E` when
+  the profile is EF1106, XML 4.6 and the manifest declares IntakeF18 —
+  J.O.E. omits the toggle but the owner physically brewed it
+  (`mask=02`, two extraction phases). The gate is quadruple-strict and
+  pinned by tests: other products, other models (EF1208), other XML
+  revisions and legacy encodings keep rejecting `extra_shot`. The
+  bundled XML is not modified.
+  ([#26](https://github.com/makefu/jura-connect/issues/26),
+  [docs/EF1106_EXTRA_SHOT.md](docs/EF1106_EXTRA_SHOT.md))
+
 ## [0.15.0] — 2026-12-17
 
 ### Added

@@ -422,6 +422,34 @@ def test_ef1106_extra_shot_override_is_narrow() -> None:
     assert legacy.byte_overwrites == ((7, 0x02),)
 
 
+def test_ef1106_extra_shot_gate_requires_version_and_f18() -> None:
+    """The override is quadruple-conjunctive: EF1106, XML 4.6, F18,
+    product 0x2E. Only the product clause is pinned by bundled data —
+    EF1106 ships a single 4.6.xml — so re-parse the real 4.6 XML under
+    altered gate inputs to prove the version and capability clauses
+    actually gate the override."""
+    import importlib.resources
+
+    base = importlib.resources.files("jura_connect").joinpath("data/xml/EF1106")
+    text = base.joinpath("4.6.xml").read_text(encoding="utf-8")
+
+    def has_override(code: str, version: str) -> bool:
+        prof = profile_mod._parse_xml(text, code=code, version=version)
+        return "xtrashot" in prof.product_by_code[0x2E].preselections
+
+    assert has_override("EF1106", "4.6") is True
+    assert has_override("EF1106", "4.7") is False
+    assert has_override("EF1208", "4.6") is False
+
+    # Same XML re-parsed with the IntakeF18 capability stripped must not
+    # get the override either: legacy encodings use byte overwrites.
+    stripped = text.replace('IntakeF18="true"', 'IntakeF18="false"')
+    assert stripped != text
+    prof = profile_mod._parse_xml(stripped, code="EF1106", version="4.6")
+    assert prof.intake_f18 is False
+    assert "xtrashot" not in prof.product_by_code[0x2E].preselections
+
+
 def test_ef1106_extra_shot_simulator_and_catalogue(sim) -> None:
     from jura_connect.commands import ProductCatalogue
 

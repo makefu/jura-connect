@@ -1495,8 +1495,10 @@ purely by the machine's `IntakeF18` capability:
 
 The full derivation, byte values and open questions are in §5.13. Only
 the *product-code* half has independent corroboration (§5.5: the S8 EB
-counts its doubles at the separate slots `0x31` / `0x36`); the byte
-overwrites and the mask byte have none.
+counts its doubles at the separate slots `0x31` / `0x36`), plus the
+`xtrashot` mask byte `0x02` on the Z10 EB / EF1106 Flat White (owner
+report, see [EF1106_EXTRA_SHOT.md](EF1106_EXTRA_SHOT.md)); the byte
+overwrites and every other mask value remain unverified.
 
 ---
 
@@ -2137,11 +2139,14 @@ aborting a running brew) is untested.
 
 ### 5.13 Preselections (`<PRESELECTION>` / `<COMBINATION>`) — **APK-derived, unverified**
 
-> **Nothing in this section has been seen on a wire.** It is a
-> transcription of the J.O.E. Android APK, cross-checked between jadx
+> **Nothing in this section has been seen on a wire — with one
+> exception:** the `xtrashot` mask byte `0x02` on the Z10 EB / EF1106
+> Flat White was physically brewed by the machine's owner (issue #26,
+> see [EF1106_EXTRA_SHOT.md](EF1106_EXTRA_SHOT.md)). Everything else is
+> a transcription of the J.O.E. Android APK, cross-checked between jadx
 > output and smali, plus what the machine XMLs declare. No hardware was
-> available when it was written. Treat every byte as a hypothesis:
-> a wrong one misbrews. Verify before trusting.
+> available when it was written. Treat every other byte as a
+> hypothesis: a wrong one misbrews. Verify before trusting.
 
 #### What the XML declares
 
