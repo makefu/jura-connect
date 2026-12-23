@@ -450,6 +450,50 @@ def test_ef1106_extra_shot_gate_requires_version_and_f18() -> None:
     assert "xtrashot" not in prof.product_by_code[0x2E].preselections
 
 
+def test_hardware_override_table_applies_only_its_exact_clauses() -> None:
+    """The declarative table is the single home for machine-specific
+    hidden capabilities; pin its matching semantics with a synthetic
+    entry so the mechanism is proven independent of the EF1106 case."""
+    entry = profile_mod.HardwarePreselectionOverride(
+        machine_code="EF9999",
+        profile_version="1.0",
+        product_code=0x02,
+        preselections=frozenset({"xtrashot"}),
+        requires_capability="intake_f18",
+        source="synthetic",
+    )
+    original = profile_mod.HARDWARE_PRESELECTION_OVERRIDES
+    try:
+        profile_mod.HARDWARE_PRESELECTION_OVERRIDES = original + (entry,)
+        products = [
+            profile_mod.ProductDef(code=0x02, name="espresso", raw_name="Espresso"),
+            profile_mod.ProductDef(code=0x2E, name="flat_white", raw_name="Flat White"),
+        ]
+        caps = profile_mod.MachineCapabilities(intake_f18=True)
+
+        # Every clause matches: only the named product gains the toggle.
+        profile_mod._apply_hardware_overrides(products, "EF9999", "1.0", caps)
+        assert products[0].preselections == frozenset({"xtrashot"})
+        assert products[1].preselections == frozenset()
+
+        # Each non-matching clause alone suppresses the override.
+        for code, version, capability in (
+            ("EF1106", "1.0", caps),  # wrong machine
+            ("EF9999", "1.1", caps),  # wrong XML revision
+            ("EF9999", "1.0", profile_mod.MachineCapabilities()),  # no F18
+        ):
+            untouched = [
+                profile_mod.ProductDef(code=0x02, name="espresso", raw_name="Espresso")
+            ]
+            profile_mod._apply_hardware_overrides(untouched, code, version, capability)
+            assert untouched[0].preselections == frozenset()
+
+        # A product code the XML does not define is skipped, not fatal.
+        profile_mod._apply_hardware_overrides([], "EF9999", "1.0", caps)
+    finally:
+        profile_mod.HARDWARE_PRESELECTION_OVERRIDES = original
+
+
 def test_ef1106_extra_shot_simulator_and_catalogue(sim) -> None:
     from jura_connect.commands import ProductCatalogue
 

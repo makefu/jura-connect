@@ -594,6 +594,76 @@ PRESELECT_LEGACY_BYTES: dict[str, tuple[int, int]] = {
 # fakesweetfoam / chocolate / xl / pmodeadjust on an IntakeF18 one.
 
 
+#: Hardware-verified overrides for preselections the bundled XML omits.
+#: J.O.E. does not always surface a toggle the machine physically
+#: supports; each entry below exists because an owner verified it on a
+#: real machine. An entry is deliberately *quadruple-strict* — machine
+#: EF code, exact XML revision, the machine capability that governs the
+#: encoding, and one product code — so it cannot leak to other models,
+#: profile revisions or legacy encodings. Adding case #2 means adding
+#: an entry here, never an inline ``if`` in :func:`_parse_xml`.
+@dataclasses.dataclass(frozen=True, slots=True)
+class HardwarePreselectionOverride:
+    #: EF code the override applies to, e.g. ``"EF1106"``.
+    machine_code: str
+    #: Exact XML revision (filename stem) the owner's report covers.
+    #: A newer bundled revision of the same machine needs a new,
+    #: separately verified entry.
+    profile_version: str
+    #: Product code the toggle is enabled for.
+    product_code: int
+    #: Canonical preselection names to add (see :data:`PRESELECTION_NAMES`).
+    preselections: frozenset[str]
+    #: Capability that must be declared for the override to apply —
+    #: the encoding gate, not a cosmetic flag. ``None`` when the XML
+    #: revision alone is sufficient.
+    requires_capability: str | None = None
+    #: Where the hardware verification lives (issue / doc URL).
+    source: str = ""
+
+
+HARDWARE_PRESELECTION_OVERRIDES: tuple[HardwarePreselectionOverride, ...] = (
+    HardwarePreselectionOverride(
+        machine_code="EF1106",
+        profile_version="4.6",
+        product_code=0x2E,  # Flat White
+        preselections=frozenset({"xtrashot"}),
+        requires_capability="intake_f18",
+        source="https://github.com/makefu/jura-connect/issues/26",
+    ),
+)
+
+
+def _apply_hardware_overrides(
+    products: list[ProductDef],
+    code: str,
+    version: str,
+    capabilities: MachineCapabilities,
+) -> None:
+    """Add hardware-verified preselections to parsed products, in place.
+
+    An override applies only when *every* clause matches: machine code,
+    exact XML version, the required capability, and the product code.
+    Unknown product codes are skipped silently (an XML revision may
+    drop the product); the strictness is the point, not the coverage.
+    """
+    by_code = {p.code: i for i, p in enumerate(products)}
+    for override in HARDWARE_PRESELECTION_OVERRIDES:
+        if override.machine_code != code or override.profile_version != version:
+            continue
+        if override.requires_capability is not None and not getattr(
+            capabilities, override.requires_capability, False
+        ):
+            continue
+        idx = by_code.get(override.product_code)
+        if idx is None:
+            continue
+        product = products[idx]
+        products[idx] = dataclasses.replace(
+            product, preselections=product.preselections | override.preselections
+        )
+
+
 def canonical_preselection(name: str) -> str:
     """Normalise a user-supplied preselection name.
 
@@ -1464,18 +1534,6 @@ def _parse_xml(text: str, code: str, version: str) -> MachineProfile:
         # reports their counters) but flagged so a UI can hide them.
         active = (product.get("Active") or "").strip().lower() != "false"
         preselections, double_code = _parse_preselection(product)
-        # Z10 EB (EF1106, XML 4.6): Flat White accepts the F18 extra-shot
-        # mask even though J.O.E. omits the toggle. Hardware report:
-        # https://github.com/makefu/jura-connect/issues/26
-        # Keep the bundled XML intact and don't enable untested products,
-        # later profile revisions, other models, or legacy encodings.
-        if (
-            code == "EF1106"
-            and version == "4.6"
-            and capabilities.intake_f18
-            and code_int == 0x2E
-        ):
-            preselections = preselections | frozenset({"xtrashot"})
         # Same "absent means allowed" rule J.O.E. applies to
         # shouldBeShownInCoffeeTimer.
         coffee_timer = (product.get("Coffeetimer") or "").strip().lower() != "false"
@@ -1495,6 +1553,8 @@ def _parse_xml(text: str, code: str, version: str) -> MachineProfile:
                 coffee_timer=coffee_timer,
             )
         )
+
+    _apply_hardware_overrides(products, code, version, capabilities)
 
     product_programming, pmode_slot_count = _parse_programmode(root)
 
