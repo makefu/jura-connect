@@ -822,8 +822,9 @@ class ProductDef:
     # powder). Empty when the XML omits it. What an active alert's
     # AlertDef.blocked_kinds is matched against.
     kind: str = ""
-    # Preselections this product declares in <PRESELECTION> (the "true"
-    # flags, plus "double" when the product names a double product).
+    # Preselections declared in <PRESELECTION> (the "true" flags, plus
+    # "double" when the product names a double product), supplemented
+    # by narrowly scoped, hardware-verified overrides.
     # See :data:`PRESELECTION_NAMES`.
     preselections: frozenset[str] = frozenset()
     # Product code of this product's double (old T-protocol), or None.
@@ -845,7 +846,7 @@ class ProductDef:
         return None
 
     def supports_preselection(self, name: str) -> bool:
-        """Whether the XML declares ``name`` for this product.
+        """Whether this product supports ``name`` (including verified overrides).
 
         ``name`` is normalised via :func:`canonical_preselection`, so
         both ``"extra_shot"`` and ``"xtrashot"`` work.
@@ -1258,9 +1259,9 @@ class MachineProfile:
         """Work out how to apply ``names`` to ``product``.
 
         Validates, in order, that every name is a known preselection,
-        that the product's ``<PRESELECTION>`` element declares it, that
-        the requested set is a legal ``<COMBINATION>``, and that this
-        machine generation can actually express it. All of that happens
+        that the product declares it or a hardware-tested override supplies
+        it, that the requested set is a legal ``<COMBINATION>``, and that
+        this machine generation can actually express it. All of that happens
         **before** anything goes on the wire.
 
         The two machine generations encode preselections differently.
@@ -1297,10 +1298,10 @@ class MachineProfile:
         hatch for firmware that numbers the bits differently); it is
         only meaningful on an ``IntakeF18`` machine.
 
-        **None of the encoding is hardware-verified.** It is transcribed
-        from the APK — see PROTOCOL.md §5.13, and check a real machine
-        before trusting it. Raises :class:`ValueError` on every
-        rejection.
+        The encoding is transcribed from the APK; only the EF1106 Flat
+        White extra-shot mask has been hardware-verified so far. See
+        PROTOCOL.md §5.13 before trusting other preselections. Raises
+        :class:`ValueError` on every rejection.
         """
         requested: list[str] = []
         for raw in names:
@@ -1395,6 +1396,7 @@ class MachineProfile:
 def _parse_xml(text: str, code: str, version: str) -> MachineProfile:
     """Parse a single machine XML into a :class:`MachineProfile`."""
     root = ET.fromstring(text)
+    capabilities = _parse_capabilities(root)
 
     alerts: list[AlertDef] = []
     for alert in root.findall(".//{*}ALERT"):
@@ -1462,6 +1464,18 @@ def _parse_xml(text: str, code: str, version: str) -> MachineProfile:
         # reports their counters) but flagged so a UI can hide them.
         active = (product.get("Active") or "").strip().lower() != "false"
         preselections, double_code = _parse_preselection(product)
+        # Z10 EB (EF1106, XML 4.6): Flat White accepts the F18 extra-shot
+        # mask even though J.O.E. omits the toggle. Hardware report:
+        # https://github.com/makefu/jura-connect/issues/26
+        # Keep the bundled XML intact and don't enable untested products,
+        # later profile revisions, other models, or legacy encodings.
+        if (
+            code == "EF1106"
+            and version == "4.6"
+            and capabilities.intake_f18
+            and code_int == 0x2E
+        ):
+            preselections = preselections | frozenset({"xtrashot"})
         # Same "absent means allowed" rule J.O.E. applies to
         # shouldBeShownInCoffeeTimer.
         coffee_timer = (product.get("Coffeetimer") or "").strip().lower() != "false"
@@ -1520,7 +1534,7 @@ def _parse_xml(text: str, code: str, version: str) -> MachineProfile:
         pmode_slot_count=pmode_slot_count,
         processes=_parse_processes(root),
         states=_parse_states(root),
-        capabilities=_parse_capabilities(root),
+        capabilities=capabilities,
         preselect_combinations=_parse_combinations(root),
     )
 
