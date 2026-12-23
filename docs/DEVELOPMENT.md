@@ -105,7 +105,7 @@ git push origin vX.Y.Z
 
 # 5. Create the GitHub release. Use --notes-file to feed the
 #    matching CHANGELOG section straight in.
-awk '/^## \[X\.Y\.Z\]/,/^## \[/{ if (/^## \[/ && !/X\.Y\.Z/) exit; print }' \
+awk '/^## \[X\.Y\.Z\]/{f=1} f && /^## \[/ && !/X\.Y\.Z/{exit} f{print}' \
     CHANGELOG.md > /tmp/notes.md
 gh release create vX.Y.Z --title "vX.Y.Z" --notes-file /tmp/notes.md
 ```
