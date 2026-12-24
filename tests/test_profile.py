@@ -504,18 +504,90 @@ def test_build_recipe_hex_z10_live_verified_milk_vector():
     assert blob == "05000812030202000100000000000000"
 
 
-def test_sub_indexed_arguments_are_skipped():
-    """``Argument="F14_1"`` (MILK_FOAM_TEMP) must not become a parameter.
+def test_sub_indexed_milk_temps_are_parsed():
+    """``Argument="F14_1"`` / ``"F14_2"`` become parameters, not skips.
 
-    Regression: int("14_1") == 141 (PEP 515 underscore separators), which
-    used to yield offset 140 and made build_recipe_hex raise for every
-    product carrying milk-temperature parameters — i.e. every Z10 milk
-    drink. Sub-indexed arguments have unknown wire semantics and are
-    skipped entirely."""
+    Regression: int("14_1") == 141 (PEP 515 underscore separators) used
+    to yield offset 140 and made build_recipe_hex raise for every Z10
+    milk drink. The arguments now parse with their base F-number 14 and
+    a nibble sub-index; both share blob byte 13."""
     p = load_profile("EF545")
     milkcoffee = p.product_by_code[0x05]
-    assert milkcoffee.param("milk_foam_temp") is None
-    assert milkcoffee.param("milk_temp") is None
-    # And the defaults blob builds instead of raising.
-    blob = milkcoffee.build_recipe_hex()
-    assert blob == "05000512070301000100000000000000"
+    foam = milkcoffee.param("milk_foam_temp")
+    milk = milkcoffee.param("milk_temp")
+    assert foam is not None and milk is not None
+    assert (foam.argument, foam.sub_index, foam.offset) == (14, 1, 13)
+    assert (milk.argument, milk.sub_index, milk.offset) == (14, 2, 13)
+    # Z10 EA XML declares 1..10 step 1, default 5.
+    assert (foam.minimum, foam.maximum, foam.step, foam.default) == (1, 10, 1, 5)
+    assert (milk.minimum, milk.maximum, milk.step, milk.default) == (1, 10, 1, 5)
+
+
+def test_milk_temp_nibbles_pack_into_byte_13():
+    """F14_1 (foam) is the high nibble, F14_2 (milk) the low nibble.
+
+    Encoding from J.O.E. 5.0.1's CommandSequencesKt:
+    ``(foam_temp & 0xF) << 4 | (milk_temp & 0xF)`` at blob byte 13.
+    The high nibble was physically verified on a Z10 EA; the XML
+    defaults must NOT touch byte 13 — only explicit overrides do."""
+    p = load_profile("EF545")
+    milkcoffee = p.product_by_code[0x05]
+    # Defaults leave byte 13 at 00 (the hardware-verified layout).
+    assert milkcoffee.build_recipe_hex()[26:28] == "00"
+    # foam 8, milk 3 -> 0x83.
+    assert (
+        milkcoffee.build_recipe_hex({"milk_foam_temp": 8, "milk_temp": 3})[26:28]
+        == "83"
+    )
+    # Single overrides keep the other nibble at 0.
+    assert milkcoffee.build_recipe_hex({"milk_foam_temp": 1})[26:28] == "10"
+    assert milkcoffee.build_recipe_hex({"milk_temp": 2})[26:28] == "02"
+    # The live-verified Z10 vector is unchanged when no temps are set.
+    assert (
+        milkcoffee.build_recipe_hex(
+            {
+                "coffee_strength": 8,
+                "water_amount": 90,
+                "milk_amount": 3,
+                "milk_foam_amount": 2,
+                "temperature": "high",
+            }
+        )
+        == "05000812030202000100000000000000"
+    )
+
+
+def test_milk_temp_validates_range_and_nibble():
+    """Values are validated against the XML range before packing."""
+    p = load_profile("EF545")
+    milkcoffee = p.product_by_code[0x05]
+    with pytest.raises(ValueError, match="outside"):
+        milkcoffee.build_recipe_hex({"milk_foam_temp": 11})
+    with pytest.raises(ValueError, match="outside"):
+        milkcoffee.build_recipe_hex({"milk_temp": 0})
+
+
+def test_milk_temp_z10_eb_three_level_range():
+    """Z10 EB (EF1106) declares 1..3; the same byte-13 packing applies."""
+    p = load_profile("EF1106")
+    latte = p.product_by_code[0x07]
+    foam = latte.param("milk_foam_temp")
+    milk = latte.param("milk_temp")
+    assert foam is not None and milk is not None
+    assert (foam.minimum, foam.maximum) == (1, 3)
+    assert (milk.minimum, milk.maximum) == (1, 3)
+    # Defaults stay off byte 13; foam 1 + milk 3 -> 0x13.
+    assert latte.build_recipe_hex()[26:28] == "00"
+    assert latte.build_recipe_hex({"milk_foam_temp": 1, "milk_temp": 3})[26:28] == "13"
+    with pytest.raises(ValueError, match="outside"):
+        latte.build_recipe_hex({"milk_foam_temp": 4})
+
+
+def test_milk_temp_pmode_blob_packs_same_nibbles():
+    """build_pmode_hex packs the same nibbles at byte 13, defaults off."""
+    p = load_profile("EF545")
+    milkcoffee = p.product_by_code[0x05]
+    assert milkcoffee.build_pmode_hex()[26:28] == "00"
+    assert (
+        milkcoffee.build_pmode_hex({"milk_foam_temp": 8, "milk_temp": 3})[26:28] == "83"
+    )

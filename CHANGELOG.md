@@ -4,7 +4,35 @@ All notable changes to `jura-connect` are documented here. The format
 follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and
 the project adheres to [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [0.16.1] — 2026-12-24
+
+### Added
+- **Milk and milk-foam temperature are settable per brew.** The
+  sub-indexed `Argument="F14_1"` (`MILK_FOAM_TEMP`) and `"F14_2"`
+  (`MILK_TEMP`) parameters now parse into the profile instead of being
+  skipped, and `brew`/`pmode`/`coffee-timer` accept `milk_temp=<level>`
+  and `foam_temp=<level>` overrides (CLI keys; library kinds
+  `milk_temp` / `milk_foam_temp`, exported as `KIND_MILK_TEMP` /
+  `KIND_MILK_FOAM_TEMP`). Both pack into blob byte 13, one nibble each —
+  foam in the high nibble, milk in the low one — per J.O.E. 5.0.1's
+  `CommandSequencesKt` (the 4.6.10 app's `AppProduct.d()` has the same
+  `F<n>_<i>` nibble-concat branch). The high nibble was physically
+  verified on a Z10 EA by the jura-wifi-dongle-esphome author; the low
+  nibble and the EB/EC generations are APK-derived and flagged
+  not-live-verified. XML defaults never touch byte 13, so the
+  hardware-verified default blobs are unchanged.
+  ([#27](https://github.com/makefu/jura-connect/issues/27))
+
+### Fixed
+- **`JOE_MACHINES.TXT` pointed 14 article numbers at the wrong EF
+  codes.** Re-synced against J.O.E. 5.0.1's `machineConfigs/
+  machines.json` (generated 2026-11-24): the X4 (SB/EB/KRBS), X10
+  (SB/EB/INTB/CNB/NAB/JPB/CUSTB/BRB/KRB) and W8 (EB/SB) entries now
+  resolve to their V2 profiles (`EF1105V2`, `EF1100V2`, `EF1096V2`)
+  instead of the base `EF1105`/`EF1100`/`EF1096`. Pairing discovery on
+  those machines now loads the profile the app itself uses. The other
+  732 catalogue rows already matched the 5.0.1 source byte for byte;
+  test/demo article numbers stay left out, as before.
 
 ## [0.16.0] — 2026-12-23
 

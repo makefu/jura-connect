@@ -464,6 +464,23 @@ KIND_GRINDER_RATIO = "grinder_ratio"
 #: ``AppProduct.c`` does. Six of the 89 bundled profiles have products
 #: with it.
 KIND_GRINDER_FREENESS = "grinder_freeness"
+#: ``Argument="F14_1"`` / ``"F14_2"``. The only sub-indexed arguments in
+#: any bundled XML. Both share blob byte 13, one nibble each: foam
+#: temperature in the high nibble, milk temperature in the low nibble —
+#: J.O.E. 5.0.1's ``CommandSequencesKt`` packs
+#: ``(foam_temp & 0xF) << 4 | (milk_temp & 0xF)`` there. The high nibble
+#: was physically verified on a Z10 EA (hotter foam at a higher level);
+#: see ``docs/PROTOCOL.md`` §5.9. XML ranges are 1–3 (Z10 EB/EC) or
+#: 1–10 (Z10 EA), so a value never overflows its nibble.
+KIND_MILK_FOAM_TEMP = "milk_foam_temp"
+KIND_MILK_TEMP = "milk_temp"
+
+#: Blob byte the sub-indexed F14 nibbles pack into, and the nibble
+#: each sub-index owns: 1 (MILK_FOAM_TEMP) is the high nibble,
+#: 2 (MILK_TEMP) the low one. **APK-derived (J.O.E. 5.0.1), not yet
+#: confirmed on a real EB/EC machine by this project.**
+MILK_TEMP_BLOB_OFFSET = 13
+_MILK_TEMP_NIBBLE = {1: 4, 2: 0}  # sub_index -> bit shift
 
 #: All recipe-parameter kinds this library knows how to encode, in a
 #: stable order suitable for building UI (product code first is implicit).
@@ -477,6 +494,8 @@ RECIPE_PARAM_KINDS: tuple[str, ...] = (
     KIND_MILK_BREAK,
     KIND_BYPASS,
     KIND_GRINDER_FREENESS,
+    KIND_MILK_FOAM_TEMP,
+    KIND_MILK_TEMP,
 )
 
 
@@ -808,10 +827,22 @@ class ProductParam:
     # is absent, i.e. unconstrained. Only five bundled profiles set it.
     # See :meth:`ProductDef.build_pmode_hex`.
     pmode_adjust: bool | None = None
+    # Nibble index of a sub-indexed ``Argument="F<n>_<i>"`` (only
+    # F14_1/F14_2 in any bundled XML), or None for plain F-arguments.
+    # See :data:`MILK_TEMP_BLOB_OFFSET`.
+    sub_index: int | None = None
+    pmode_adjust: bool | None = None
 
     @property
     def offset(self) -> int:
-        """Byte offset of this parameter inside the recipe blob."""
+        """Byte offset of this parameter inside the recipe blob.
+
+        Sub-indexed F14 parameters share the single packed byte at
+        :data:`MILK_TEMP_BLOB_OFFSET`; the nibble selection happens in
+        :meth:`ProductDef.build_recipe_hex` / :meth:`build_pmode_hex`.
+        """
+        if self.sub_index is not None:
+            return MILK_TEMP_BLOB_OFFSET
         return self.argument - 1
 
     def encode(self, value: int | str) -> int:
@@ -1022,6 +1053,13 @@ class ProductDef:
         blob[_RECIPE_VALID_BYTE_INDEX] = _RECIPE_VALID_BYTE
         if preselect_mask is not None:
             blob[PRESELECT_MASK_OFFSET] = f"{preselect_mask:02X}"
+        # Sub-indexed F14 milk temperatures pack one nibble each into
+        # byte 13 (J.O.E. 5.0.1 CommandSequencesKt). J.O.E. writes the
+        # byte only when the user moved a slider off the stored value,
+        # so the nibbles are emitted for *explicit overrides* alone —
+        # the XML defaults must not rewrite byte 13 of the
+        # hardware-verified default blobs (an absent nibble is 0).
+        milk_temp_nibbles = [None, None]  # by sub_index
         for p in self.params:
             # Bound against the *actual* blob length: a preselection mask
             # grows it to 20 bytes, which is exactly the window J.O.E.
@@ -1032,6 +1070,7 @@ class ProductDef:
                     f"{self.name}: parameter {p.kind} has offset {p.offset} "
                     f"outside the {size}-byte recipe blob"
                 )
+            has_override = p.kind in overrides
             value = overrides.pop(p.kind, p.default)
             if value is None:
                 if p.kind in _ML_TICK_KINDS:
@@ -1041,7 +1080,24 @@ class ProductDef:
                         f"0x00 (= no water). Pass an explicit amount."
                     )
                 continue
-            blob[p.offset] = f"{p.encode(value):02X}"
+            wire = p.encode(value)
+            if p.sub_index is not None:
+                if not has_override:
+                    continue
+                if not 0 <= wire <= 0xF:
+                    raise ValueError(
+                        f"{self.name}: {p.kind} value {value} does not fit "
+                        f"the nibble at blob byte {p.offset}"
+                    )
+                milk_temp_nibbles[p.sub_index - 1] = wire
+                continue
+            blob[p.offset] = f"{wire:02X}"
+        if any(n is not None for n in milk_temp_nibbles):
+            packed = sum(
+                (n or 0) << _MILK_TEMP_NIBBLE[i + 1]
+                for i, n in enumerate(milk_temp_nibbles)
+            )
+            blob[MILK_TEMP_BLOB_OFFSET] = f"{packed:02X}"
         if overrides:
             known = ", ".join(p.kind for p in self.params) or "(none)"
             raise ValueError(
@@ -1096,6 +1152,7 @@ class ProductDef:
         """
         overrides = dict(overrides or {})
         blob = ["00"] * PMODE_BLOB_BYTES
+        milk_temp_nibbles = [None, None]  # by sub_index
         for p in self.params:
             if not 0 < p.offset < PMODE_BLOB_BYTES:
                 raise ValueError(
@@ -1108,6 +1165,7 @@ class ProductDef:
                     f'PModeAdjust="false" in this machine\'s XML and cannot '
                     f"be changed through the programmable-recipe interface."
                 )
+            has_override = p.kind in overrides
             value = overrides.pop(p.kind, p.default)
             if value is None:
                 if p.kind in _ML_TICK_KINDS:
@@ -1118,7 +1176,24 @@ class ProductDef:
                         f"explicit amount."
                     )
                 continue
-            blob[p.offset] = f"{p.encode(value):02X}"
+            wire = p.encode(value)
+            if p.sub_index is not None:
+                if not has_override:
+                    continue
+                if not 0 <= wire <= 0xF:
+                    raise ValueError(
+                        f"{self.name}: {p.kind} value {value} does not fit "
+                        f"the nibble at pmode byte {p.offset}"
+                    )
+                milk_temp_nibbles[p.sub_index - 1] = wire
+                continue
+            blob[p.offset] = f"{wire:02X}"
+        if any(n is not None for n in milk_temp_nibbles):
+            packed = sum(
+                (n or 0) << _MILK_TEMP_NIBBLE[i + 1]
+                for i, n in enumerate(milk_temp_nibbles)
+            )
+            blob[MILK_TEMP_BLOB_OFFSET] = f"{packed:02X}"
         if overrides:
             known = ", ".join(p.kind for p in self.params) or "(none)"
             raise ValueError(
@@ -1818,14 +1893,32 @@ def _parse_product_params(product: ET.Element) -> tuple[ProductParam, ...]:
         arg = el.get("Argument") or ""
         if not arg.startswith("F"):
             continue
-        # Strictly digits only: sub-indexed arguments like MILK_FOAM_TEMP's
-        # ``Argument="F14_1"`` would otherwise parse as int("14_1") == 141
-        # (PEP 515 underscore separators!) and blow build_recipe_hex up with
-        # an offset far outside the blob. Their wire semantics are unknown,
-        # so they are skipped rather than encoded.
-        if not arg[1:].isdigit():
-            continue
-        argument = int(arg[1:])
+        # Sub-indexed arguments: ``Argument="F14_1"`` / ``"F14_2"`` carry
+        # a base F-number plus a nibble index. int("14_1") == 141 via PEP
+        # 515 underscore separators, so parse them explicitly instead.
+        # Only F14 is sub-indexed in any bundled XML: MILK_FOAM_TEMP at
+        # F14_1 and MILK_TEMP at F14_2 share blob byte 13, one nibble
+        # each — J.O.E. 5.0.1's CommandSequencesKt packs
+        # ``(foam_temp & 0xF) << 4 | (milk_temp & 0xF)`` there, and the
+        # high nibble was physically verified on a Z10 EA. Any other
+        # sub-indexed argument stays unknown and is skipped.
+        argument: int
+        sub_index: int | None = None
+        if "_" in arg:
+            base, _, suffix = arg.partition("_")
+            if (
+                base != "F14"
+                or not suffix.isdigit()
+                or not base[1:].isdigit()
+                or int(suffix) not in (1, 2)
+            ):
+                continue
+            argument = int(base[1:])
+            sub_index = int(suffix)
+        else:
+            if not arg[1:].isdigit():
+                continue
+            argument = int(arg[1:])
         tag = el.tag.split("}", 1)[-1]
         items: list[SettingItem] = []
         for item in el.findall("{*}ITEM"):
@@ -1854,6 +1947,7 @@ def _parse_product_params(product: ET.Element) -> tuple[ProductParam, ...]:
             ProductParam(
                 kind=_snake(tag),
                 argument=argument,
+                sub_index=sub_index,
                 default=default,
                 minimum=_int_attr(el, "Min"),
                 maximum=_int_attr(el, "Max"),

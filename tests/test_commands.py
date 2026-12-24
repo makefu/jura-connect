@@ -1045,6 +1045,42 @@ def test_brew_bypass_and_milk_overrides_reach_wire(sim) -> None:
     assert milk_reply.value.startswith("@an:error")  # type: ignore[union-attr]
 
 
+def test_brew_milk_temp_overrides_reach_wire(sim) -> None:
+    """Z10 milk temperatures pack into blob byte 13 through the CLI
+    keys ``milk_temp`` / ``foam_temp`` (J.O.E. 5.0.1 nibble encoding;
+    high nibble physically verified on a Z10 EA, see issue #27)."""
+    from jura_connect.commands import _BREW_KEY_TO_KIND
+    from jura_connect.profile import load_profile
+
+    prof = load_profile("EF1106")
+    latte = prof.product_by_code[0x07]
+    assert latte.param("milk_foam_temp") is not None
+    assert latte.param("milk_temp") is not None
+
+    def _blob_via_cli_keys(**cli_kwargs):
+        overrides = {_BREW_KEY_TO_KIND[k]: v for k, v in cli_kwargs.items()}
+        return latte.build_recipe_hex(overrides)
+
+    # foam_temp 1 -> high nibble, milk_temp 3 -> low nibble: byte 13 = 0x13.
+    assert _blob_via_cli_keys(foam_temp=1, milk_temp=3)[13 * 2 : 13 * 2 + 2] == "13"
+    # Out-of-range values are refused before the wire.
+    with pytest.raises(ValueError, match="outside"):
+        _blob_via_cli_keys(foam_temp=4)
+
+    c = _paired_with_profile(sim, "EF1106")
+    try:
+        reply = run_named(
+            c,
+            "brew",
+            ["latte_macchiato", "foam_temp=1", "milk_temp=3"],
+            timeout=1.0,
+            allow_destructive=True,
+        )
+    finally:
+        c.close()
+    assert reply.value.startswith("@an:error")  # type: ignore[union-attr]
+
+
 def test_brew_grinder_ratio_override_reaches_wire(sim) -> None:
     """EF566's live-verified F2 axis encodes onto the right blob byte
     through the CLI key->kind mapping the runner uses, and reaches the

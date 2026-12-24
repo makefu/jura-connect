@@ -1412,6 +1412,22 @@ unused bytes are `0x00` and whose byte 8 is a constant `0x01`**:
   XML `Value`/`Min`/`Max` attributes are in ml. Milk foam and milk
   break are seconds, sent as-is; strength is the level number;
   temperature is the ITEM value (00/01/02).
+* **Milk temperatures are sub-indexed arguments packed into one byte.**
+  Z10-class XMLs declare `MILK_FOAM_TEMP` at `Argument="F14_1"` and
+  `MILK_TEMP` at `Argument="F14_2"`; both share blob **byte 13**, one
+  nibble each — foam in the high nibble, milk in the low one:
+  `(foam & 0xF) << 4 | (milk & 0xF)`. Source: J.O.E. 5.0.1's
+  `CommandSequencesKt` (and, in the older 4.6.10 app, the
+  `F[0-9]+_[12]` nibble-concat branch of `AppProduct.d()`). The high
+  nibble was **physically verified on a Z10 EA** by the author of
+  [jura-wifi-dongle-esphome](https://github.com/andrei-marinache/jura-wifi-dongle-esphome)
+  (level 8 instead of the factory 5 gave noticeably hotter foam); the
+  low nibble and the EB/EC generations are APK-derived only. XML ranges
+  are 1–3 (Z10 EB/EC) or 1–10 (Z10 EA), so a value never overflows its
+  nibble. The byte is written **only when an override is set** — J.O.E.
+  sends the F14 nibbles only when the slider moved off the stored
+  value, and the XML defaults must not rewrite byte 13 of the
+  hardware-verified default blobs.
 * **Live-verified:** water, temperature, strength and bypass, from the
   three cross-model vectors (S8 EB `cafe_barista`, E6 `espresso`, E6
   `coffee`). `milk_amount` (F5) and `milk_foam_amount` (F6) are
@@ -1419,7 +1435,9 @@ unused bytes are `0x00` and whose byte 8 is a constant `0x01`**:
   `05000812030202000100000000000000` (Milkcoffee, milk 3 s, foam 2 s),
   brewed with the physical pour matching both phases. **Still not
   individually live-verified — may misbrew, verify on your hardware:**
-  `milk_break` (seconds, sent as-is).
+  `milk_break` (seconds, sent as-is), `milk_temp` / `milk_foam_temp`
+  (byte-13 nibbles; the foam high nibble is externally hardware-verified
+  on a Z10 EA, the milk low nibble is not).
 * **`0x00` means "parameter not set"** — for parameters the product
   doesn't have. A water byte the product *does* have must still be set
   explicitly: with 00-padding an unset water byte is `0x00` = **no

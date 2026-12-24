@@ -510,6 +510,8 @@ _BREW_KEY_ALIASES = {
     "milk": profile.KIND_MILK_FOAM_AMOUNT,
     "milk_foam": profile.KIND_MILK_FOAM_AMOUNT,
     "grinder": profile.KIND_GRINDER_RATIO,
+    "milk_temp": profile.KIND_MILK_TEMP,
+    "foam_temp": profile.KIND_MILK_FOAM_TEMP,
 }
 _BREW_KEY_TO_KIND = {
     **_BREW_KEY_ALIASES,
@@ -620,6 +622,8 @@ _NOT_LIVE_VERIFIED_KINDS = frozenset(
         profile.KIND_BYPASS,
         profile.KIND_GRINDER_RATIO,
         profile.KIND_MILK_BREAK,
+        profile.KIND_MILK_FOAM_TEMP,
+        profile.KIND_MILK_TEMP,
     }
 )
 #: Machine codes whose grinder ratio (F2) is live-verified.
@@ -633,6 +637,14 @@ _KIND_UNIT: dict[str, tuple[str, str]] = {
     profile.KIND_MILK_AMOUNT: ("s", "seconds, sent as-is"),
     profile.KIND_MILK_FOAM_AMOUNT: ("s", "seconds, sent as-is"),
     profile.KIND_MILK_BREAK: ("s", "seconds, sent as-is"),
+    profile.KIND_MILK_FOAM_TEMP: (
+        "level",
+        "high nibble of blob byte 13 (J.O.E. 5.0.1 encoding)",
+    ),
+    profile.KIND_MILK_TEMP: (
+        "level",
+        "low nibble of blob byte 13 (J.O.E. 5.0.1 encoding)",
+    ),
 }
 
 
@@ -1779,7 +1791,9 @@ _SPECS: tuple[CommandSpec, ...] = (
                 "param=value|preselection",
                 "recipe override(s): water=<ml> strength=<level> "
                 "temp=<low|normal|high> milk=<s> milk_break=<s> "
-                "bypass=<ml>; defaults come from the machine XML. Bare "
+                "bypass=<ml> milk_temp=<level> foam_temp=<level> "
+                "(milk temperatures only on Z10-class profiles); "
+                "defaults come from the machine XML. Bare "
                 "words are preselections (double, extra_shot, powder, "
                 "cold_brew, light_brew, sweet_foam); mask=<hex> forces "
                 "the raw preselection mask byte. Run 'products' for "
