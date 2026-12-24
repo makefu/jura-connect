@@ -17,8 +17,8 @@ mechanisms exist, and J.O.E. picks between them purely on the
 The encodings are transcribed from the J.O.E. APK
 (``AppProduct.c`` / ``PreselectArgument``); see PROTOCOL.md §5.13. No
 hardware was available when the original tests were written. The
-EF1106 Flat White extra-shot case additionally pins the recipe bytes
-reported in issue #26; the simulator cannot verify physical behaviour.
+EF1106 extra-shot cases pin recipe bytes from the hardware report and
+locally generated recipes; the simulator cannot verify physical behaviour.
 """
 
 from __future__ import annotations
@@ -408,10 +408,45 @@ def test_ef1106_flat_white_extra_shot_matches_hardware_report() -> None:
         prof.plan_preselections(flat_white, ["extra_shot", "sweetfoam"])
 
 
+@pytest.mark.parametrize(
+    ("code", "recipe"),
+    [
+        (0x04, "0400080C000E0100010000000000000004000002"),
+        (0x05, "0500051204020100010000000000000004000002"),
+        (0x07, "0700080904160200010014000000000004000002"),
+    ],
+)
+def test_ef1106_additional_extra_shot_matches_raw_mask(code: int, recipe: str) -> None:
+    prof = load_profile("EF1106")
+    product = prof.product_by_code[code]
+    assert product.supports_preselection("extra_shot")
+    normal = prof.plan_preselections(product, mask=0).build_recipe_hex()
+    extra = prof.plan_preselections(product, ["extra_shot"])
+    assert extra.product is product
+    assert extra.mask == 0x02
+    assert extra.byte_overwrites == ()
+    assert extra.build_recipe_hex() == recipe
+    assert normal == recipe[:-2] + "00"
+    assert prof.plan_preselections(product, mask=0x02).build_recipe_hex() == recipe
+    with pytest.raises(ValueError, match="combination"):
+        prof.plan_preselections(product, ["extra_shot", "sweetfoam"])
+
+
 def test_ef1106_extra_shot_override_is_narrow() -> None:
     eb = load_profile("EF1106")
-    assert [p.code for p in eb.products if "xtrashot" in p.preselections] == [0x2E]
-    for code, product_code in (("EF1106", 0x04), ("EF1208", 0x2E)):
+    assert {p.code for p in eb.products if "xtrashot" in p.preselections} == {
+        0x04,
+        0x05,
+        0x07,
+        0x2E,
+    }
+    for code, product_code in (
+        ("EF1106", 0x02),
+        ("EF1208", 0x04),
+        ("EF1208", 0x05),
+        ("EF1208", 0x07),
+        ("EF1208", 0x2E),
+    ):
         prof = load_profile(code)
         product = prof.product_by_code[product_code]
         with pytest.raises(ValueError, match="not supported"):
@@ -424,7 +459,7 @@ def test_ef1106_extra_shot_override_is_narrow() -> None:
 
 def test_ef1106_extra_shot_gate_requires_version_and_f18() -> None:
     """The override is quadruple-conjunctive: EF1106, XML 4.6, F18,
-    product 0x2E. Only the product clause is pinned by bundled data —
+    product code. Only the product clause is pinned by bundled data —
     EF1106 ships a single 4.6.xml — so re-parse the real 4.6 XML under
     altered gate inputs to prove the version and capability clauses
     actually gate the override."""
@@ -433,13 +468,13 @@ def test_ef1106_extra_shot_gate_requires_version_and_f18() -> None:
     base = importlib.resources.files("jura_connect").joinpath("data/xml/EF1106")
     text = base.joinpath("4.6.xml").read_text(encoding="utf-8")
 
-    def has_override(code: str, version: str) -> bool:
+    def overridden_codes(code: str, version: str) -> set[int]:
         prof = profile_mod._parse_xml(text, code=code, version=version)
-        return "xtrashot" in prof.product_by_code[0x2E].preselections
+        return {p.code for p in prof.products if "xtrashot" in p.preselections}
 
-    assert has_override("EF1106", "4.6") is True
-    assert has_override("EF1106", "4.7") is False
-    assert has_override("EF1208", "4.6") is False
+    assert overridden_codes("EF1106", "4.6") == {0x04, 0x05, 0x07, 0x2E}
+    assert overridden_codes("EF1106", "4.7") == set()
+    assert overridden_codes("EF1208", "4.6") == set()
 
     # Same XML re-parsed with the IntakeF18 capability stripped must not
     # get the override either: legacy encodings use byte overwrites.
@@ -447,7 +482,7 @@ def test_ef1106_extra_shot_gate_requires_version_and_f18() -> None:
     assert stripped != text
     prof = profile_mod._parse_xml(stripped, code="EF1106", version="4.6")
     assert prof.intake_f18 is False
-    assert "xtrashot" not in prof.product_by_code[0x2E].preselections
+    assert not any("xtrashot" in p.preselections for p in prof.products)
 
 
 def test_hardware_override_table_applies_only_its_exact_clauses() -> None:
@@ -503,6 +538,13 @@ def test_ef1106_extra_shot_simulator_and_catalogue(sim) -> None:
         assert isinstance(catalogue, ProductCatalogue)
         flat_white = next(p for p in catalogue.products if p.name == "flat_white")
         assert "xtrashot" in flat_white.preselections
+        enabled = {p.name for p in catalogue.products if "xtrashot" in p.preselections}
+        assert enabled == {
+            "cappuccino",
+            "milkcoffee",
+            "latte_macchiato",
+            "flat_white",
+        }
         result = run_named(
             c,
             "brew",
@@ -515,6 +557,32 @@ def test_ef1106_extra_shot_simulator_and_catalogue(sim) -> None:
         c.close()
     assert [f for f in sim.sent_commands if f.startswith(b"@TP:")] == [
         b"@TP:2E00050C0E020100010000000000000004000002"
+    ]
+
+
+@pytest.mark.parametrize(
+    ("name", "recipe"),
+    [
+        ("cappuccino", "0400080C000E0100010000000000000004000002"),
+        ("milkcoffee", "0500051204020100010000000000000004000002"),
+        ("latte_macchiato", "0700080904160200010014000000000004000002"),
+    ],
+)
+def test_ef1106_additional_extra_shot_simulator(sim, name: str, recipe: str) -> None:
+    c = _paired(sim, "EF1106")
+    try:
+        result = run_named(
+            c,
+            "brew",
+            [name, "extra_shot"],
+            timeout=2.0,
+            allow_destructive=True,
+        )
+        assert result.value.startswith("@an:error")
+    finally:
+        c.close()
+    assert [f for f in sim.sent_commands if f.startswith(b"@TP:")] == [
+        b"@TP:" + recipe.encode()
     ]
 
 

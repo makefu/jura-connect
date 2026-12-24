@@ -1514,7 +1514,7 @@ purely by the machine's `IntakeF18` capability:
 The full derivation, byte values and open questions are in §5.13. Only
 the *product-code* half has independent corroboration (§5.5: the S8 EB
 counts its doubles at the separate slots `0x31` / `0x36`), plus the
-`xtrashot` mask byte `0x02` on the Z10 EB / EF1106 Flat White (owner
+`xtrashot` mask byte `0x02` on four Z10 EB / EF1106 milk drinks (owner
 report, see [EF1106_EXTRA_SHOT.md](EF1106_EXTRA_SHOT.md)); the byte
 overwrites and every other mask value remain unverified.
 
@@ -2159,8 +2159,10 @@ aborting a running brew) is untested.
 
 > **Nothing in this section has been seen on a wire — with one
 > exception:** the `xtrashot` mask byte `0x02` on the Z10 EB / EF1106
-> Flat White was physically brewed by the machine's owner (issue #26,
-> see [EF1106_EXTRA_SHOT.md](EF1106_EXTRA_SHOT.md)). Everything else is
+> Flat White, Cappuccino, Milkcoffee and Latte Macchiato were physically
+> brewed by the machine's owner (issue #26 and follow-up,
+> see [EF1106_EXTRA_SHOT.md](EF1106_EXTRA_SHOT.md)). There is no packet
+> capture for these tests. Everything else is
 > a transcription of the J.O.E. Android APK, cross-checked between jadx
 > output and smali, plus what the machine XMLs declare. No hardware was
 > available when it was written. Treat every other byte as a
