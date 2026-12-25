@@ -37,6 +37,13 @@ jobs:
       - name: nix build (ruff + ty + pytest)
         run: nix build --print-build-logs .#default
 
+      # The #32 lesson: a green unit suite still shipped a broken
+      # re-export because no test replayed the downstream consumer's
+      # imports. This gate runs the integration smoke test against the
+      # exact ref being released.
+      - name: downstream jura-connect-hass smoke test
+        run: nix develop --command pytest tests/test_downstream_hass.py -v
+
       # Build the distribution artefacts with the pypa-recommended
       # `python -m build` pattern. Stepping outside Nix here is
       # deliberate: the GH Actions runner doesn't ship NIX_PATH, and

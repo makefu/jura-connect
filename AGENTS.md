@@ -188,7 +188,10 @@ for every user at once.
 `__init__.py` while leaving it in `__all__`. `from jura_connect import
 KIND_WATER_AMOUNT` raised `ImportError`, which the integration's
 `except ImportError` swallowed into a silent setup failure
-([#32](https://github.com/makefu/jura-connect/issues/32)).
+([#32](https://github.com/makefu/jura-connect/issues/32)). Two
+guards now exist: `tests/test_exports.py` (internal consistency) and
+`tests/test_downstream_hass.py` (the consumer's exact import surface,
+see below); the release workflow runs both against the tagged ref.
 
 Hard rules:
 
@@ -207,6 +210,33 @@ Hard rules:
   jura-connect-hass raising its requirement floor. Never ship the
   library half of that pair alone.
 * **Adding** to `__all__` is safe; deleting from it is not.
+
+### Testing the integration's view (the #32 guard)
+
+`tests/test_exports.py` only proves internal consistency. The
+downstream failure mode needs a test that replays the *consumer's*
+imports: `tests/test_downstream_hass.py` hard-codes the exact names
+jura-connect-hass imports (root, `client`, `clock`, `timers`), checks
+the `KIND_*` wire strings, exercises
+`ProductDef.build_recipe_hex` with the root-imported constants, and
+includes a negative control that simulates a dropped re-export.
+
+```sh
+# Run it ad-hoc (same as CI / the release gate):
+nix develop --command pytest tests/test_downstream_hass.py -v
+```
+
+It is part of the **release workflow**: `publish.yml` runs it against
+the exact ref being released, before the sdist/wheel upload, so a tag
+with a broken re-export cannot reach PyPI. It also runs on every push
+and PR, because it is part of the normal `pytest tests/` suite that
+`nix build .#default` executes.
+
+**Maintaining the list:** when jura-connect-hass adds or removes a
+`jura_connect` import, update `ROOT_NAMES` / `SUBMODULE_NAMES` in
+`tests/test_downstream_hass.py` in the same change. The lists mirror
+the consumer's import statements literally — do not derive them from
+`__all__`, or the test proves nothing.
 
 ## 9. Acting safely
 

@@ -94,6 +94,12 @@ $EDITOR jura_connect/__init__.py pyproject.toml flake.nix CHANGELOG.md
 # 2. Verify locally — this is the same gate CI runs.
 nix build .#default --print-build-logs
 
+# 2b. Replay the downstream consumer's imports (the #32 guard). The
+#     publish workflow runs this against the tagged ref before the
+#     PyPI upload; run it here too so a broken re-export is caught
+#     before the tag, not after.
+nix develop --command pytest tests/test_downstream_hass.py -v
+
 # 3. Commit and push.
 git add -A
 git commit -m "jura-connect: release vX.Y.Z"
@@ -115,8 +121,10 @@ Publishing the GitHub release triggers the
 
 1. re-runs `nix build .#default` against the tag (so a stale or
    broken tag cannot ship);
-2. builds the sdist + wheel with `python -m build`;
-3. uploads to PyPI via [trusted publishing](https://docs.pypi.org/trusted-publishers/)
+2. runs `tests/test_downstream_hass.py` against the tagged ref — the
+   jura-connect-hass import smoke test, the #32 guard;
+3. builds the sdist + wheel with `python -m build`;
+4. uploads to PyPI via [trusted publishing](https://docs.pypi.org/trusted-publishers/)
    (OIDC — no long-lived API token in repo secrets).
 
 ### One-time PyPI setup
