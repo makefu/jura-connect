@@ -650,6 +650,30 @@ HARDWARE_PRESELECTION_OVERRIDES: tuple[HardwarePreselectionOverride, ...] = (
         requires_capability="intake_f18",
         source="https://github.com/makefu/jura-connect/issues/26",
     ),
+    HardwarePreselectionOverride(
+        machine_code="EF1106",
+        profile_version="4.6",
+        product_code=0x04,  # Cappuccino
+        preselections=frozenset({"xtrashot"}),
+        requires_capability="intake_f18",
+        source="https://github.com/makefu/jura-connect/blob/main/docs/EF1106_EXTRA_SHOT.md",
+    ),
+    HardwarePreselectionOverride(
+        machine_code="EF1106",
+        profile_version="4.6",
+        product_code=0x05,  # Milkcoffee (Caffè Latte)
+        preselections=frozenset({"xtrashot"}),
+        requires_capability="intake_f18",
+        source="https://github.com/makefu/jura-connect/blob/main/docs/EF1106_EXTRA_SHOT.md",
+    ),
+    HardwarePreselectionOverride(
+        machine_code="EF1106",
+        profile_version="4.6",
+        product_code=0x07,  # Latte macchiato
+        preselections=frozenset({"xtrashot"}),
+        requires_capability="intake_f18",
+        source="https://github.com/makefu/jura-connect/blob/main/docs/EF1106_EXTRA_SHOT.md",
+    ),
 )
 
 
@@ -1443,8 +1467,8 @@ class MachineProfile:
         hatch for firmware that numbers the bits differently); it is
         only meaningful on an ``IntakeF18`` machine.
 
-        The encoding is transcribed from the APK; only the EF1106 Flat
-        White extra-shot mask has been hardware-verified so far. See
+        The encoding is transcribed from the APK; the EF1106 extra-shot
+        mask has been hardware-verified for four milk drinks. See
         PROTOCOL.md §5.13 before trusting other preselections. Raises
         :class:`ValueError` on every rejection.
         """
