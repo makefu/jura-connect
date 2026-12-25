@@ -29,7 +29,7 @@ APK. Layered as:
 * :mod:`jura_connect.credentials` -- JSON file storage of pairing secrets.
 """
 
-__version__ = "0.16.1"
+__version__ = "0.16.2"
 
 from .client import (
     PRODUCT_NAMES,
@@ -68,13 +68,15 @@ from .process import (
 from .profile import (
     KIND_BYPASS,
     KIND_COFFEE_STRENGTH,
+    KIND_GRINDER_FREENESS,
     KIND_GRINDER_RATIO,
-    KIND_MILK_BREAK,
     KIND_MILK_AMOUNT,
+    KIND_MILK_BREAK,
     KIND_MILK_FOAM_AMOUNT,
     KIND_MILK_FOAM_TEMP,
     KIND_MILK_TEMP,
     KIND_TEMPERATURE,
+    KIND_WATER_AMOUNT,
     RECIPE_PARAM_KINDS,
     AlertDef,
     PRODUCT_KINDS,
@@ -130,6 +132,7 @@ __all__ = [
     "COMMANDS",
     "KIND_BYPASS",
     "KIND_COFFEE_STRENGTH",
+    "KIND_GRINDER_FREENESS",
     "KIND_GRINDER_RATIO",
     "KIND_MILK_BREAK",
     "KIND_MILK_AMOUNT",

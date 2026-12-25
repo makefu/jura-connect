@@ -4,6 +4,21 @@ All notable changes to `jura-connect` are documented here. The format
 follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and
 the project adheres to [Semantic Versioning](https://semver.org/).
 
+## [0.16.2] — 2026-12-25
+
+### Fixed
+- **`KIND_WATER_AMOUNT` is importable from the package root again.**
+  The v0.16.1 re-export edit dropped it from the `from .profile
+  import (...)` block while leaving it in `__all__`, so
+  `from jura_connect import KIND_WATER_AMOUNT` raised `ImportError`
+  and broke the Home Assistant integration's setup
+  ([#32](https://github.com/makefu/jura-connect/issues/32)).
+  `KIND_GRINDER_FREENESS` — the other recipe-param kind that was never
+  re-exported — is exported now too. A regression test pins the
+  invariant: every name in `__all__`, and every `KIND_*` constant for
+  a kind in `RECIPE_PARAM_KINDS`, must be importable from the package
+  root.
+
 ## [0.16.1] — 2026-12-24
 
 ### Added

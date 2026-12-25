@@ -12,5 +12,8 @@ __pycache__/
 /tmp/
 /protocol-bt-cpp/
 /protocol-cpp/
+
+# Agent worktrees / scratch
+/.claude/
 /manifest.json
 /icon.png
