@@ -174,7 +174,41 @@ trusted-publishing.
 * When risk is non-obvious, mention it in the commit message
   (destructive commands, breaking renames, file deletions).
 
-## 8. Acting safely
+## 8. The public API is load-bearing; `__all__` is a promise
+
+The Home Assistant integration (`makefu/jura-connect-hass`) imports a
+fixed surface from the package root: the `KIND_*` recipe-parameter
+constants, `ProductDef`, `MachineProfile`, `load_profile`,
+`known_machine_names`, `JuraClient`, the error classes and the clock /
+timer API. Renaming or removing any of them breaks integration setup
+for every user at once.
+
+`v0.16.1` is the cautionary tale: a re-export edit dropped
+`KIND_WATER_AMOUNT` from the `from .profile import (...)` block in
+`__init__.py` while leaving it in `__all__`. `from jura_connect import
+KIND_WATER_AMOUNT` raised `ImportError`, which the integration's
+`except ImportError` swallowed into a silent setup failure
+([#32](https://github.com/makefu/jura-connect/issues/32)).
+
+Hard rules:
+
+* **`tests/test_exports.py` pins the invariant**: every name in
+  `__all__` must be importable from the package root, and every
+  `KIND_*` constant behind a `RECIPE_PARAM_KINDS` member must be
+  exported. If that test fails after an `__init__.py` edit, the edit
+  is wrong — fix the edit, never the test.
+* **When editing the re-export blocks in `__init__.py`, touch
+  `__all__` in the same commit and run the export test.** Adding a
+  constant to `profile.py` without re-exporting it from the root is
+  the same drift in slow motion.
+* **Removing or renaming a public name is a breaking change**: minor
+  bump while 0.y, a CHANGELOG entry that names the consumer, and — if
+  the integration imports it — a coordinated release in
+  jura-connect-hass raising its requirement floor. Never ship the
+  library half of that pair alone.
+* **Adding** to `__all__` is safe; deleting from it is not.
+
+## 9. Acting safely
 
 * Don't run destructive commands against a real machine "to test"
   — use the simulator.
@@ -187,7 +221,7 @@ trusted-publishing.
 * Don't add `# type: ignore`, `# noqa`, or skip-flags to silence
   diagnostics. Fix the source.
 
-## 9. When in doubt
+## 10. When in doubt
 
 * The simulator + 805 tests catch most regressions in seconds; lean
   on them.
